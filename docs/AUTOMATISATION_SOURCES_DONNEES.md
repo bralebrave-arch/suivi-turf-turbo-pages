@@ -1,6 +1,6 @@
 # Audit de l'automatisation des données hippiques — Suivi Turf Turbo V4
 
-Date : 2026-12-05
+Date : 2026-12-05 — mise à jour après consultation des documents officiels
 
 ## Objectif
 
@@ -36,7 +36,7 @@ Aucune extraction derrière authentification, paywall, CAPTCHA, protection techn
 | France Galop | partants, performances, résultats galop | À vérifier par documentation officielle | À vérifier | Non approuvée à ce stade |
 | Canalturf | programme et pronostics affichés publiquement | Import existant à contrôler selon les conditions du site | À vérifier | Import manuel/URL uniquement tant que non validé |
 
-## Architecture cible
+## Références officielles consultées\n\n- PMU, [Informations légales et règlements](https://www.pmu.fr/turf/informations-legales/) ; règlement PMU consulté contenant des restrictions d'exploitation des informations de compte (document daté de 2021, donc à revalider).\n- LeTROT, [CGU Infonet (PDF)](https://pro.letrot.com/infonet-web/resource/cgu-infonet-20170918.pdf) (document daté de 2017, donc à revalider).\n- France Galop, [CGU du site](https://www.france-galop.com/fr/conditions-generales-dutilisation-du-site-web-de-france-galop), [informations officielles disponibles](https://www.france-galop.com/fr/comprendre-les-courses/sinformer) et [calendrier gratuit](https://www.france-galop.com/fr/calendriers) limité à la synchronisation d'un calendrier personnel.\n- Canalturf, [CGU et mentions légales](https://www.canalturf.com/cgv.php).\n\n**Décision technique à ce jour : aucun de ces quatre sites ne doit être utilisé comme source de collecte automatisée dans l'application sans autorisation/licence explicite.** Le fait qu'une page soit publique ou qu'un calendrier soit gratuit ne vaut pas autorisation de réutilisation des bases.\n\n## Architecture cible
 
 1. **Connecteurs isolés par source** : aucun connecteur ne doit être activé sans validation des conditions et du format.
 2. **Données brutes traçables** : conserver source, URL, date/heure de collecte, date de la course et statut de vérification.
