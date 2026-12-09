@@ -1,0 +1,36 @@
+/* Suivi Turf Turbo V4 — moteur prudent de scénario de course
+ * N'infère jamais le style tactique depuis la corde, la forme ou l'arrivée.
+ * Seuls les profils documentés, vérifiés/corroborés et compatibles sont retenus.
+ */
+(function(root,factory){
+ const api=factory();
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ if(root)root.TurfV4Scenario=api;
+})(typeof globalThis!=='undefined'?globalThis:this,function(){
+ 'use strict';
+ const PROFILES=new Set(['leader','forward','hold_up','closer']);
+ const TRUSTED=new Set(['verified','corroborated']);
+ const label={leader:'animateur',forward:'allant de l’avant',hold_up:'attentiste',closer:'finisseur'};
+ function unwrap(field){return field&&typeof field==='object'&&'value'in field?field.value:field;}
+ function statusOf(r){return r.tacticalProfile&&typeof r.tacticalProfile==='object'?r.tacticalProfile.status:'unverified';}
+ function analyze(race){
+  const active=(race?.runners||[]).filter(r=>r.status==='runner');
+  if(active.length<3)return {status:'insufficient',label:'Scénario non évaluable',reason:'Moins de trois partants confirmés.',coverage:0,known:0,pace:null,profiles:[]};
+  const accepted=[],excluded=[];
+  for(const r of active){
+   const profile=unwrap(r.tacticalProfile);
+   const status=statusOf(r);
+   if(!PROFILES.has(profile)){excluded.push({number:r.number,name:r.name,reason:'profil absent ou inconnu'});continue;}
+   if(!TRUSTED.has(status)){excluded.push({number:r.number,name:r.name,reason:'source non vérifiée'});continue;}
+   accepted.push({number:r.number,name:r.name,profile,status,source:r.tacticalProfile?.source||null});
+  }
+  const coverage=accepted.length/active.length;
+  if(accepted.some(x=>x.status==='conflicting'))return {status:'conflict',label:'Scénario non évaluable',reason:'Des profils tactiques sont contradictoires.',coverage:Math.round(coverage*100),known:accepted.length,pace:null,profiles:accepted,excluded};
+  if(accepted.length<3||coverage<0.6)return {status:'insufficient',label:'Scénario non évaluable',reason:'Couverture des profils tactiques insuffisante (minimum 3 chevaux et 60 % des partants).',coverage:Math.round(coverage*100),known:accepted.length,pace:null,profiles:accepted,excluded};
+  const pressure=accepted.filter(x=>x.profile==='leader'||x.profile==='forward').length;
+  const pressureRate=pressure/accepted.length;
+  const pace=pressureRate>=0.5?'potentiellement soutenu':pressureRate<=0.2?'peu soutenu':'régulier';
+  return {status:'evaluated',label:'Scénario indicatif',reason:'Lecture qualitative fondée uniquement sur les profils tactiques vérifiés ou corroborés disponibles.',coverage:Math.round(coverage*100),known:accepted.length,pace,pressureCount:pressure,profiles:accepted.map(x=>({...x,label:label[x.profile]})),excluded};
+ }
+ return {version:'0.1.0',PROFILES,analyze};
+});
