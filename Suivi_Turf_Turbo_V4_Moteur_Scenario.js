@@ -11,7 +11,7 @@
  const PROFILES=new Set(['leader','forward','hold_up','closer']);
  const TRUSTED=new Set(['verified','corroborated']);
  const label={leader:'animateur',forward:'allant de l’avant',hold_up:'attentiste',closer:'finisseur'};
- function unwrap(field){return field&&typeof field==='object'&&'value'in field?field.value:field;}
+ function unwrap(field){const raw=field&&typeof field==='object'&&'value'in field?field.value:field;const key=String(raw||'').trim().toLowerCase();return ({'animateur':'leader','meneur':'leader','va devant':'forward','allant de l’avant':'forward','allant de l\'avant':'forward','attentiste':'hold_up','en retrait':'hold_up','finisseur':'closer','termine vite':'closer'}[key]||raw);}
  function statusOf(r){return r.tacticalProfile&&typeof r.tacticalProfile==='object'?r.tacticalProfile.status:'unverified';}
  function analyze(race){
   const active=(race?.runners||[]).filter(r=>r.status==='runner');
