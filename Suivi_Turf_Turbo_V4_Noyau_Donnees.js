@@ -74,6 +74,7 @@
       disciplineSuitability: field(input.disciplineSuitability ?? null, source.disciplineSuitability),
       valueSuitability: numberField(input.valueSuitability, source.valueSuitability),
       scenarioSuitability: numberField(input.scenarioSuitability, source.scenarioSuitability),
+      tacticalProfile: field(input.tacticalProfile ?? input.styleCourse ?? null, source.tacticalProfile),
       historicalPerformances: Array.isArray(input.historicalPerformances) ? input.historicalPerformances.slice(0, 30).map(p => ({
         date: asText(p?.date), discipline: asText(p?.discipline), distanceM: asNumber(p?.distanceM),
         track: asText(p?.track), ground: asText(p?.ground), surface: asText(p?.surface),
