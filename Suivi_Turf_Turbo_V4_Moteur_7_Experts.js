@@ -64,7 +64,7 @@ function analyze(race,statsResult,aptitudeByRunner={}){
   conditions:active.filter(r=>aptitudeByRunner[r.id]?.dimensions?.conditionsScore!==null&&aptitudeByRunner[r.id]?.dimensions?.conditionsScore!==undefined).length,
   entourageDocumente:active.filter(r=>!!(value(r,'jockey')||value(r,'trainer'))).length,
   valeurHandicap:active.filter(r=>value(r,'valueSuitability')!==null&&value(r,'valueSuitability')!==undefined).length,
-  scenarioCourse:active.filter(r=>value(r,'scenarioSuitability')!==null&&value(r,'scenarioSuitability')!==undefined).length
+  scenarioCourse:active.filter(r=>{const profile=r.tacticalProfile?.value??r.tacticalProfile;return !!profile&&['verified','corroborated'].includes(r.tacticalProfile?.status);}).length
  };
  const factorStatus={
   formeRecente:factorCoverage.formeRecente?'évaluable':'absente',
@@ -72,7 +72,7 @@ function analyze(race,statsResult,aptitudeByRunner={}){
   conditions:factorCoverage.conditions?'évaluable':'absente',
   entourageDocumente:factorCoverage.entourageDocumente?'identité disponible, performance non notée':'absente',
   valeurHandicap:factorCoverage.valeurHandicap?'indice de valeur renseigné (0–100)':'non renseignée',
-  scenarioCourse:factorCoverage.scenarioCourse?'indice de scénario renseigné (0–100)':'non renseigné'
+  scenarioCourse:factorCoverage.scenarioCourse?'profils tactiques documentés (lecture qualitative)':'profils tactiques vérifiés absents'
  };
  const reserves=consensus.slice(7,10);
  const outsiders=consensus.filter(x=>{const r=race.runners.find(y=>y.id===x.id),odds=Number(value(r,'odds'));return Number.isFinite(odds)&&odds>=12&&x.score>=45;}).slice(0,4);
