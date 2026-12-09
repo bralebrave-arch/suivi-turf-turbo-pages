@@ -20,12 +20,14 @@
   for(const r of active){
    const profile=unwrap(r.tacticalProfile);
    const status=statusOf(r);
+   if(status==='conflicting'){excluded.push({number:r.number,name:r.name,reason:'profils contradictoires'});continue;}
    if(!PROFILES.has(profile)){excluded.push({number:r.number,name:r.name,reason:'profil absent ou inconnu'});continue;}
-   if(!TRUSTED.has(status)){excluded.push({number:r.number,name:r.name,reason:'source non vérifiée'});continue;}
-   accepted.push({number:r.number,name:r.name,profile,status,source:r.tacticalProfile?.source||null});
+   if(!TRUSTED.has(status)||!r.tacticalProfile?.source){excluded.push({number:r.number,name:r.name,reason:'source absente ou non vérifiée'});continue;}
+   accepted.push({number:r.number,name:r.name,profile,status,source:r.tacticalProfile.source});
   }
+  const conflicts=active.filter(r=>statusOf(r)==='conflicting');
   const coverage=accepted.length/active.length;
-  if(accepted.some(x=>x.status==='conflicting'))return {status:'conflict',label:'Scénario non évaluable',reason:'Des profils tactiques sont contradictoires.',coverage:Math.round(coverage*100),known:accepted.length,pace:null,profiles:accepted,excluded};
+  if(conflicts.length)return {status:'conflict',label:'Scénario non évaluable',reason:'Des profils tactiques sont contradictoires.',coverage:Math.round(coverage*100),known:accepted.length,pace:null,profiles:accepted,excluded:[...excluded,...conflicts.map(r=>({number:r.number,name:r.name,reason:'profils contradictoires'}))]};
   if(accepted.length<3||coverage<0.6)return {status:'insufficient',label:'Scénario non évaluable',reason:'Couverture des profils tactiques insuffisante (minimum 3 chevaux et 60 % des partants).',coverage:Math.round(coverage*100),known:accepted.length,pace:null,profiles:accepted,excluded};
   const pressure=accepted.filter(x=>x.profile==='leader'||x.profile==='forward').length;
   const pressureRate=pressure/accepted.length;
