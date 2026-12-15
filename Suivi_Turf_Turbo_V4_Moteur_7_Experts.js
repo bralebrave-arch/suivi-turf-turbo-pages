@@ -58,7 +58,19 @@ function analyze(race,statsResult,aptitudeByRunner={}){
  if(consensus.length<3)throw new Error('Données insuffisantes pour confronter les perspectives.');
  const selected5=consensus.slice(0,5), selected7=consensus.slice(0,7);
  const dissent=consensus.filter(x=>x.disagreement>=3).sort((a,b)=>b.disagreement-a.disagreement);
+ const raceTime=Date.parse(race.date+'T00:00:00Z');
+ const freshnessRows=active.map(r=>{
+  const eligible=(r.historicalPerformances||[]).filter(p=>{
+   const t=Date.parse((p?.date||'')+'T00:00:00Z');
+   return Number.isFinite(t)&&Number.isFinite(raceTime)&&t<=raceTime&&['verified','corroborated'].includes(p.sourceStatus)&&String(p.source||'').trim().length>0&&(!p.status||p.status==='finished');
+  }).sort((a,b)=>Date.parse(b.date+'T00:00:00Z')-Date.parse(a.date+'T00:00:00Z'));
+  if(!eligible.length)return null;
+  const last=eligible[0], days=Math.floor((raceTime-Date.parse(last.date+'T00:00:00Z'))/86400000);
+  return {number:r.number,name:r.name,lastRaceDate:last.date,daysSinceLastRun:days};
+ }).filter(Boolean);
+ const freshnessSummary=freshnessRows.length?freshnessRows.map(x=>'N° '+x.number+' : '+x.daysSinceLastRun+' jour(s) depuis le '+x.lastRaceDate).join(' ; '):'Aucun historique daté vérifié ou corroboré';
  const factorCoverage={
+  fraicheur:freshnessRows.length,
   formeRecente:active.filter(r=>base.get(r.id)?.form!==null&&base.get(r.id)?.form!==undefined).length,
   aptitude:active.filter(r=>aptitudeByRunner[r.id]?.score!==null&&aptitudeByRunner[r.id]?.score!==undefined).length,
   conditions:active.filter(r=>aptitudeByRunner[r.id]?.dimensions?.conditionsScore!==null&&aptitudeByRunner[r.id]?.dimensions?.conditionsScore!==undefined).length,
@@ -67,12 +79,13 @@ function analyze(race,statsResult,aptitudeByRunner={}){
   scenarioCourse:active.filter(r=>{const profile=r.tacticalProfile?.value??r.tacticalProfile;return !!profile&&['verified','corroborated'].includes(r.tacticalProfile?.status);}).length
  };
  const factorStatus={
+  fraicheur:freshnessSummary,
   formeRecente:factorCoverage.formeRecente?'évaluable':'absente',
   aptitude:factorCoverage.aptitude?'évaluable':'absente',
   conditions:factorCoverage.conditions?'évaluable':'absente',
   entourageDocumente:factorCoverage.entourageDocumente?'identité disponible, performance non notée':'absente',
   valeurHandicap:factorCoverage.valeurHandicap?'indice de valeur renseigné (0–100)':'non renseignée',
-  scenarioCourse:factorCoverage.scenarioCourse?'profils tactiques documentés (lecture qualitative)':'profils tactiques vérifiés absents'
+  scenarioCourse:factorCoverage.scenarioCourse?'facultatif — profils tactiques documentés (lecture qualitative)':'facultatif — aucun profil tactique vérifié'
  };
  const reserves=consensus.slice(7,10);
  const outsiders=consensus.filter(x=>{const r=race.runners.find(y=>y.id===x.id),odds=Number(value(r,'odds'));return Number.isFinite(odds)&&odds>=12&&x.score>=45;}).slice(0,4);
