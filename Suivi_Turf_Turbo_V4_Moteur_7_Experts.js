@@ -62,7 +62,7 @@ function analyze(race,statsResult,aptitudeByRunner={}){
  const freshnessRows=active.map(r=>{
   const eligible=(r.historicalPerformances||[]).filter(p=>{
    const t=Date.parse((p?.date||'')+'T00:00:00Z');
-   return Number.isFinite(t)&&Number.isFinite(raceTime)&&t<=raceTime&&['verified','corroborated'].includes(p.sourceStatus)&&(!p.status||p.status==='finished');
+   return Number.isFinite(t)&&Number.isFinite(raceTime)&&t<=raceTime&&['verified','corroborated'].includes(p.sourceStatus)&&String(p.source||'').trim().length>0&&(!p.status||p.status==='finished');
   }).sort((a,b)=>Date.parse(b.date+'T00:00:00Z')-Date.parse(a.date+'T00:00:00Z'));
   if(!eligible.length)return null;
   const last=eligible[0], days=Math.floor((raceTime-Date.parse(last.date+'T00:00:00Z'))/86400000);
