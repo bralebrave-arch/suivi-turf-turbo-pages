@@ -29,7 +29,7 @@ function summarize(evaluations){
  const rows=Array.isArray(evaluations)?evaluations:[];
  const roles=new Map();
  rows.forEach((e,index)=>{
-  const raceKey=String(e.raceId||e.raceKey||e.raceName+'|'+e.raceDate||e.predictionId||'evaluation-'+index);
+  const raceKey=String(e.raceId||e.raceKey||((e.raceName||'course-inconnue')+'|'+(e.raceDate||e.predictionId||('evaluation-'+index))));
   (e.expertResults||[]).forEach(r=>{
    if(!r||!r.id)return;
    const x=roles.get(r.id)||{id:r.id,name:r.name,races:0,top5Hits:0,top7Hits:0,winnersFound:0,coverageTotal:0,_byRace:new Map()};
