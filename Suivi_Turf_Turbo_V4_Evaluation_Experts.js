@@ -28,8 +28,24 @@ function evaluate(prediction, arrival){
 function summarize(evaluations){
  const rows=Array.isArray(evaluations)?evaluations:[];
  const roles=new Map();
- rows.forEach(e=>(e.expertResults||[]).forEach(r=>{const x=roles.get(r.id)||{id:r.id,name:r.name,races:0,top5Hits:0,top7Hits:0,winnersFound:0,coverageTotal:0};x.races++;x.top5Hits+=r.top5Hits||0;x.top7Hits+=r.top7Hits||0;x.winnersFound+=r.winnerFound?1:0;x.coverageTotal+=r.arrivalCoverage||0;roles.set(r.id,x);}));
- return [...roles.values()].map(x=>({...x,averageArrivalCoverage:Math.round(x.coverageTotal/x.races*10)/10,weightAdjustment:x.races<5?1:Math.max(.85,Math.min(1.15,1+(x.averageArrivalCoverage-50)/500))}));
+ rows.forEach((e,index)=>{
+  const raceKey=String(e.raceId||e.raceKey||((e.raceName||'course-inconnue')+'|'+(e.raceDate||e.predictionId||('evaluation-'+index))));
+  (e.expertResults||[]).forEach(r=>{
+   if(!r||!r.id)return;
+   const x=roles.get(r.id)||{id:r.id,name:r.name,races:0,top5Hits:0,top7Hits:0,winnersFound:0,coverageTotal:0,_byRace:new Map()};
+   const previous=x._byRace.get(raceKey);
+   const stamp=Date.parse(e.evaluatedAt||'')||index;
+   if(!previous||stamp>=previous.stamp)x._byRace.set(raceKey,{stamp,result:r});
+   roles.set(r.id,x);
+  });
+ });
+ return [...roles.values()].map(x=>{
+  const distinct=[...x._byRace.values()].map(v=>v.result);
+  x.races=distinct.length;
+  distinct.forEach(r=>{x.top5Hits+=r.top5Hits||0;x.top7Hits+=r.top7Hits||0;x.winnersFound+=r.winnerFound?1:0;x.coverageTotal+=r.arrivalCoverage||0;});
+  const averageArrivalCoverage=Math.round(x.coverageTotal/x.races*10)/10;
+  return {id:x.id,name:x.name,races:x.races,top5Hits:x.top5Hits,top7Hits:x.top7Hits,winnersFound:x.winnersFound,averageArrivalCoverage,weightAdjustment:x.races<5?1:Math.max(.85,Math.min(1.15,1+(averageArrivalCoverage-50)/500))};
+ });
 }
 return {version:'1.0',evaluate,summarize};
 });
