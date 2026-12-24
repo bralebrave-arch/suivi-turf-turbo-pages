@@ -5,7 +5,7 @@
 'use strict';
 function evaluate(prediction, arrival){
  if(!prediction||!Array.isArray(prediction.reports)||!Array.isArray(arrival)||arrival.length<3)throw new Error('Pronostic initial et arrivée officielle (au moins 3 chevaux) requis.');
- const unique=new Set(arrival);
+ const allowed=new Set((prediction.runnerNumbers||[]).map(Number));\n if(allowed.size&&arrival.some(n=>!allowed.has(Number(n))))throw new Error('L’arrivée contient un numéro qui ne figure pas parmi les partants confirmés.');\n const unique=new Set(arrival);
  if(unique.size!==arrival.length)throw new Error('Un numéro apparaît plusieurs fois dans l’arrivée.');
  const reports=prediction.reports.map(expert=>{
   const top5=Array.isArray(expert.top5)?expert.top5:[];
