@@ -10,8 +10,10 @@ function evaluate(prediction, arrival){
  const reports=prediction.reports.map(expert=>{
   const top5=Array.isArray(expert.top5)?expert.top5:[];
   const top7=Array.isArray(expert.top7)?expert.top7:[];
-  const hits5=top5.filter(n=>unique.has(n));
-  const hits7=top7.filter(n=>unique.has(n));
+  const first5=new Set(arrival.slice(0,5));
+  const first7=new Set(arrival.slice(0,7));
+  const hits5=top5.filter(n=>first5.has(n));
+  const hits7=top7.filter(n=>first7.has(n));
   const winner=arrival[0];
   return {id:expert.id,name:expert.name,top5Hits:hits5.length,top7Hits:hits7.length,top5Found:hits5,top7Found:hits7,winnerFound:top7.includes(winner),arrivalCoverage:Math.round(hits7.length/Math.min(7,arrival.length)*100)};
  });
