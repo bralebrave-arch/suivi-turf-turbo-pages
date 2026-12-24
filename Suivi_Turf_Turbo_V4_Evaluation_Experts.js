@@ -19,7 +19,9 @@ function evaluate(prediction, arrival){
   const winner=arrival[0];
   return {id:expert.id,name:expert.name,top5Hits:hits5.length,top7Hits:hits7.length,top5Found:hits5,top7Found:hits7,winnerFound:top7.includes(winner),arrivalCoverage:Math.round(hits7.length/Math.min(7,arrival.length)*100)};
  });
- return {version:'1.0',evaluatedAt:new Date().toISOString(),officialArrival:arrival.slice(),expertResults:reports,method:'Couverture de l’arrivée dans les sélections initiales enregistrées. Mesure descriptive, pas une probabilité.',learningEligible:reports.every(x=>Number.isFinite(x.arrivalCoverage))};
+ const first5=new Set(arrival.slice(0,5)),first7=new Set(arrival.slice(0,7)),winner=arrival[0];
+ const baselines=[['statisticalTop5','Classement statistique'],['selection5','Combinaison finale à 5'],['selection7','Combinaison finale à 7']].map(([key,name])=>{const picks=Array.isArray(prediction[key])?prediction[key]:[];const hits5=picks.filter(n=>first5.has(n)),hits7=picks.filter(n=>first7.has(n));return {id:key,name,picks:picks.slice(),top5Hits:hits5.length,top7Hits:hits7.length,top5Found:hits5,top7Found:hits7,winnerFound:picks.includes(winner),arrivalCoverage:picks.length?Math.round(hits7.length/Math.min(picks.length,7)*100):null};});
+ return {version:'1.1',evaluatedAt:new Date().toISOString(),officialArrival:arrival.slice(),expertResults:reports,baselineResults:baselines,method:'Comparaison descriptive des sept perspectives, du classement statistique et des combinaisons finales. Aucun score n’est une probabilité.',learningEligible:reports.every(x=>Number.isFinite(x.arrivalCoverage))};
 }
 function summarize(evaluations){
  const rows=Array.isArray(evaluations)?evaluations:[];
