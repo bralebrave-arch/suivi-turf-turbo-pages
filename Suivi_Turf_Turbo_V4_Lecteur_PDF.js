@@ -27,7 +27,8 @@ async function extractFile(file,pdfjs,layout,options={}){
    page.cleanup?.();
   }
   const result=layout.reconstructDocument(pages);
-  return {...result,fileName:file.name||'document.pdf',fileSize:Number(file.size)||buffer.byteLength,pageCount:doc.numPages,method:'Texte natif PDF extrait localement avec PDF.js',ocr:false};
+  const raceMetadata=typeof layout.extractRaceMetadata==='function'?layout.extractRaceMetadata(pages):null;
+  return {...result,raceMetadata,fileName:file.name||'document.pdf',fileSize:Number(file.size)||buffer.byteLength,pageCount:doc.numPages,method:'Texte natif PDF extrait localement avec PDF.js',ocr:false};
  }finally{try{await doc.destroy?.();}catch(_){}}
 }
 return {extractFile,MAX_FILE_BYTES,MAX_PAGES};

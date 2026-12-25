@@ -63,9 +63,17 @@ $('readPdf').addEventListener('click',async()=>{
  try{
   const pdfjs=await loadPdfJs();
   const result=await PdfReader.extractFile(file,pdfjs,PdfLayout);
+  const metadata=result.raceMetadata||{};
+  const dateValue=metadata.date?(()=>{const v=String(metadata.date).trim();const m=v.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/);if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;if(!m)return '';const d=new Date(Date.UTC(+m[3],+m[2]-1,+m[1]));return d.getUTCFullYear()===+m[3]&&d.getUTCMonth()===+m[2]-1&&d.getUTCDate()===+m[1]?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):'';})():'';
+  const autoFilled=[];
+  for(const [field,value] of [['raceName',metadata.raceName],['raceDate',dateValue],['track',metadata.track],['discipline',metadata.discipline?({'trot attelé':'trot_attele','trot monte':'trot_monte','trot monté':'trot_monte','plat':'plat','haies':'haies','steeple':'steeple','steeple-chase':'steeple','cross':'cross'}[metadata.discipline.toLowerCase()]||metadata.discipline.toLowerCase()):null],['distance',metadata.distanceM]]){
+   const input=$(field);
+   if(input&&value!==null&&value!==undefined&&String(value)!==''&&!String(input.value||'').trim()){input.value=String(value);autoFilled.push(field);}
+  }
   if(!result.text){$('pdfStatus').textContent=`${result.pageCount} page(s) examinée(s), mais aucun tableau exploitable reconnu.`;show('Aucun tableau n’a pu être reconstruit. Essaie l’import par texte copié ou vérifie si le PDF est scanné.','warn');return;}
   $('lonabText').value=result.text;
-  $('pdfStatus').textContent=`PDF lu localement : ${result.pageCount} page(s), ${result.rowCount} ligne(s) de chevaux reconstituée(s). Fichier : ${result.fileName}. Vérifie chaque ligne sur le document original.`;
+  const metadataNotice=metadata.conflicts?.length?` Attention : métadonnées contradictoires entre pages (${metadata.conflicts.map(x=>x.field).join(', ')}). Aucun champ concerné n’a été prérempli ; vérifie le PDF.`:autoFilled.length?` Métadonnées préremplies (${autoFilled.join(', ')}) : vérifie-les sur le PDF.`:' Aucune métadonnée explicitement libellée détectée.';
+  $('pdfStatus').textContent=`PDF lu localement : ${result.pageCount} page(s), ${result.rowCount} ligne(s) de chevaux reconstituée(s). Fichier : ${result.fileName}. Vérifie chaque ligne sur le document original.`+metadataNotice;
   const preview=TextImporter.importText(result.text,Importer,{raceName:$('raceName').value,date:$('raceDate').value,track:$('track').value,discipline:$('discipline').value,distanceM:$('distance').value,source:'PDF lu localement — Journal hippique LONAB',pdfRead:true});
   renderTextImportPreview(preview);
   if(result.errors?.length)show(`Aperçu préparé avec ${result.rowCount} ligne(s). ${result.errors.length} page(s) présentent des erreurs : ${result.errors.map(x=>`page ${x.pageNumber}: ${x.message}`).join(' | ')}`,'warn');

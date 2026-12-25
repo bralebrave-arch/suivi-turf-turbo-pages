@@ -84,5 +84,29 @@ function reconstructDocument(pages){
  const skipped=results.filter(x=>x.error&&/En-têtes du tableau des partants non reconnus/.test(x.error));
  return {pages:results,text:combined,rowCount,warnings:[...new Set([...results.flatMap(x=>x.warnings||[]),...(skipped.length?[String(skipped.length)+' page(s) sans tableau de partants reconnu(s) ont été ignorées.'] : [])])],errors};
 }
-return {groupLines,reconstructPage,reconstructDocument};
+
+function extractRaceMetadata(pages){
+ const pageValues=(Array.isArray(pages)?pages:[]).map(page=>{
+  const lines=groupLines(page?.items||[],3.5).map(line=>clean(line.items.map(x=>x.str).join(' '))).filter(Boolean);
+  const all=lines.join('\n');
+  const match=pattern=>{const m=all.match(pattern);return m?clean(m[1]):null;};
+  return {
+   raceName:match(/(?:nom\s+de\s+la\s+course|course|prix)\s*[:\-]\s*((?:prix|grand prix|critérium|handicap|prix d[e'u]|prix du|prix de la)\b[^\n]{2,90}?)(?=\s+(?:date|distance|discipline|hippodrome|lieu)\s*[:\-]|\n|$)/i),
+   date:match(/(?:date(?:\s+de\s+la\s+course)?|jour)\s*[:\-]\s*(\d{1,2}[\/.]\d{1,2}[\/.]\d{4}|\d{4}-\d{2}-\d{2})/i),
+   track:match(/(?:hippodrome|lieu)\s*[:\-]\s*([A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’ .-]{1,48}?)(?=\s+(?:date|distance|discipline|course|prix)\s*[:\-]|\n|$)/i),
+   discipline:match(/(?:discipline|spécialité)\s*[:\-]\s*(plat|trot(?:\s+attelé|\s+monté)?|haies|steeple(?:-chase)?|cross)/i),
+   distanceM:(()=>{const v=match(/(?:distance)\s*[:\-]\s*(\d{3,4})\s*(?:m(?:ètres?)?)?\b/i);return v?Number(v):null;})()
+  };
+ });
+ const metadata={},conflicts=[];
+ for(const field of ['raceName','date','track','discipline','distanceM']){
+  const values=[...new Set(pageValues.map(x=>x[field]).filter(v=>v!==null&&v!==''))];
+  if(values.length>1){metadata[field]=null;conflicts.push({field,values});}
+  else metadata[field]=values[0]??null;
+ }
+ const detectedFields=Object.entries(metadata).filter(([,v])=>v!==null).map(([field])=>field);
+ return {...metadata,detectedFields,conflicts,confidence:conflicts.length?'conflict':detectedFields.length?'labelled':'none',method:'labels explicites du PDF',requiresVerification:true};
+}
+
+return {groupLines,reconstructPage,reconstructDocument,extractRaceMetadata};
 });
