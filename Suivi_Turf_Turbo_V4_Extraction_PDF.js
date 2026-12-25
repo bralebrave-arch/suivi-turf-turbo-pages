@@ -19,6 +19,27 @@ function groupLines(items,tolerance=3.5){
  for(const line of lines){line.items.sort((a,b)=>a.x-b.x);line.y=line.items.reduce((s,x)=>s+x.y,0)/line.items.length;}
  return lines.sort((a,b)=>b.y-a.y);
 }
+function validateRunnerRows(rows){
+ const input=Array.isArray(rows)?rows:[];
+ const numberCounts=new Map();
+ for(const row of input){const n=Number(row?.number);if(Number.isInteger(n)&&n>=1&&n<=30)numberCounts.set(n,(numberCounts.get(n)||0)+1);}
+ const duplicateNumbers=[...numberCounts.entries()].filter(([,count])=>count>1).map(([number])=>number).sort((a,b)=>a-b);
+ const accepted=[],rejected=[];
+ for(const row of input){
+  const number=Number(row?.number),name=clean(row?.name),weight=Number(String(row?.weight??'').replace(',','.'));
+  const reasons=[];
+  if(!Number.isInteger(number)||number<1||number>30)reasons.push('numéro invalide');
+  if(name.length<2)reasons.push('nom absent ou trop court');
+  if(!Number.isFinite(weight)||weight<35||weight>100)reasons.push('poids absent ou hors plage plausible (35–100 kg)');
+  if(duplicateNumbers.includes(number))reasons.push('numéro dupliqué dans le PDF');
+  const normalized={...row,number,name,weight};
+  if(reasons.length)rejected.push({row:normalized,reasons});else accepted.push(normalized);
+ }
+ const warnings=[];
+ if(duplicateNumbers.length)warnings.push('Numéros dupliqués détectés : '+duplicateNumbers.join(', ')+'. Toutes les lignes portant ces numéros sont exclues pour éviter une attribution erronée.');
+ if(rejected.length)warnings.push(rejected.length+' ligne(s) rejetée(s) : numéro, nom ou poids incomplet/incohérent.');
+ return {accepted,rejected,duplicateNumbers,warnings};
+}
 function reconstructPage(textContent,options={}){
  const items=textContent?.items||textContent||[];
  const lines=groupLines(items,Number.isFinite(options.lineTolerance)?options.lineTolerance:3.5);
@@ -63,11 +84,11 @@ function reconstructPage(textContent,options={}){
   rows.push({number,cells});
  }
  rows.sort((a,b)=>a.number-b.number);
- const unique=[];const seen=new Set();
- for(const row of rows){if(seen.has(row.number))continue;seen.add(row.number);unique.push(row);}
- if(unique.length<5)throw new Error('Le tableau a été repéré, mais seulement '+unique.length+' ligne(s) de partants sur au moins cinq ont passé les contrôles numéro/nom/poids. Import interrompu pour éviter les données erronées.');
- const output=[headers.join('\t'),...unique.map(r=>r.cells.join('\t'))];
- return {text:output.join('\n'),headers,rowCount:unique.length,ignoredLineCount:Math.max(0,dataLines.length-unique.length),pageNumber:options.pageNumber??null,warnings:['Tableau des partants extrait depuis les positions réelles du texte PDF. Les cotes Paris Turf et Tiercé Magazine sont conservées séparément des cotes PMU.','Les statuts non indiqués restent à confirmer ; les données restent à vérifier avant intégration.']};
+ const checked=validateRunnerRows(rows.map(r=>({number:r.number,name:r.cells[1],weight:r.cells[7],sourceRow:r})));
+ const valid=checked.accepted.map(r=>r.sourceRow);
+ if(valid.length<5)throw new Error('Le tableau a été repéré, mais seulement '+valid.length+' ligne(s) de partants sur au moins cinq ont passé les contrôles numéro/nom/poids. '+checked.warnings.join(' '));
+ const output=[headers.join('\t'),...valid.map(r=>r.cells.join('\t'))];
+ return {text:output.join('\n'),headers,rowCount:valid.length,ignoredLineCount:Math.max(0,dataLines.length-valid.length),rejectedRows:checked.rejected,warnings:['Tableau des partants extrait depuis les positions réelles du texte PDF. Les cotes Paris Turf et Tiercé Magazine sont conservées séparément des cotes PMU.','Les statuts non indiqués restent à confirmer ; les données restent à vérifier avant intégration.',...checked.warnings]};
 }
 function reconstructDocument(pages){
  if(!Array.isArray(pages)||!pages.length)throw new Error('Aucune page PDF à analyser.');
@@ -108,5 +129,5 @@ function extractRaceMetadata(pages){
  return {...metadata,detectedFields,conflicts,confidence:conflicts.length?'conflict':detectedFields.length?'labelled':'none',method:'labels explicites du PDF',requiresVerification:true};
 }
 
-return {groupLines,reconstructPage,reconstructDocument,extractRaceMetadata};
+return {groupLines,validateRunnerRows,reconstructPage,reconstructDocument,extractRaceMetadata};
 });
