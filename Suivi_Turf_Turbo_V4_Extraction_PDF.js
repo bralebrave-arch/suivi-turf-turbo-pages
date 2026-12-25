@@ -84,5 +84,24 @@ function reconstructDocument(pages){
  const skipped=results.filter(x=>x.error&&/En-têtes du tableau des partants non reconnus/.test(x.error));
  return {pages:results,text:combined,rowCount,warnings:[...new Set([...results.flatMap(x=>x.warnings||[]),...(skipped.length?[String(skipped.length)+' page(s) sans tableau de partants reconnu(s) ont été ignorées.'] : [])])],errors};
 }
-return {groupLines,reconstructPage,reconstructDocument};
+
+function extractRaceMetadata(pages){
+ const lines=(Array.isArray(pages)?pages:[]).flatMap(page=>
+  groupLines(page?.items||[],3.5).map(line=>clean(line.items.map(x=>x.str).join(' ')))
+ ).filter(Boolean);
+ const all=lines.join('\n');
+ const metadata={raceName:null,date:null,track:null,discipline:null,distanceM:null};
+ const match=(pattern)=>{const m=all.match(pattern);return m?clean(m[1]):null;};
+ // Extraction volontairement stricte : uniquement les champs explicitement libellés.
+ // Aucun nom de course, hippodrome ou date n'est déduit d'un simple mot isolé.
+ metadata.date=match(/(?:date(?:\s+de\s+la\s+course)?|jour)\s*[:\-]\s*(\d{1,2}[\/.]\d{1,2}[\/.]\d{4}|\d{4}-\d{2}-\d{2})/i);
+ metadata.track=match(/(?:hippodrome|lieu)\s*[:\-]\s*([A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’ .-]{2,50})/i);
+ metadata.raceName=match(/(?:nom\s+de\s+la\s+course|course|prix)\s*[:\-]\s*((?:prix|grand prix|critérium|handicap|prix d[e'u]|prix du|prix de la)\b[^\\n]{2,90})/i);
+ metadata.distanceM=(()=>{const v=match(/(?:distance)\s*[:\-]\s*(\d{3,4})\s*(?:m(?:ètres?)?)?\b/i);return v?Number(v):null;})();
+ metadata.discipline=match(/(?:discipline|spécialité)\s*[:\-]\s*(plat|trot(?:\s+attelé|\s+monté)?|haies|steeple(?:-chase)?|cross)/i);
+ const found=Object.entries(metadata).filter(([,v])=>v!==null).map(([field])=>field);
+ return { ...metadata, detectedFields:found, confidence:found.length?'labelled':'none', method:'labels explicites du PDF', requiresVerification:true };
+}
+
+return {groupLines,reconstructPage,reconstructDocument,extractRaceMetadata};
 });
