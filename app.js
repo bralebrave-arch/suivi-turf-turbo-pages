@@ -72,7 +72,7 @@ $('readPdf').addEventListener('click',async()=>{
   }
   if(!result.text){$('pdfStatus').textContent=`${result.pageCount} page(s) examinée(s), mais aucun tableau exploitable reconnu.`;show('Aucun tableau n’a pu être reconstruit. Essaie l’import par texte copié ou vérifie si le PDF est scanné.','warn');return;}
   $('lonabText').value=result.text;
-  const metadataNotice=autoFilled.length?` Métadonnées préremplies (${autoFilled.join(', ')}) : vérifie-les sur le PDF.`:' Aucune métadonnée explicitement libellée détectée.';
+  const metadataNotice=metadata.conflicts?.length?` Attention : métadonnées contradictoires entre pages (${metadata.conflicts.map(x=>x.field).join(', ')}). Aucun champ concerné n’a été prérempli ; vérifie le PDF.`:autoFilled.length?` Métadonnées préremplies (${autoFilled.join(', ')}) : vérifie-les sur le PDF.`:' Aucune métadonnée explicitement libellée détectée.';
   $('pdfStatus').textContent=`PDF lu localement : ${result.pageCount} page(s), ${result.rowCount} ligne(s) de chevaux reconstituée(s). Fichier : ${result.fileName}. Vérifie chaque ligne sur le document original.`+metadataNotice;
   const preview=TextImporter.importText(result.text,Importer,{raceName:$('raceName').value,date:$('raceDate').value,track:$('track').value,discipline:$('discipline').value,distanceM:$('distance').value,source:'PDF lu localement — Journal hippique LONAB',pdfRead:true});
   renderTextImportPreview(preview);
