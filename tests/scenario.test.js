@@ -74,3 +74,40 @@ test('import CSV conserve le profil comme non vérifié', () => {
   assert.equal(parsed.race.runners[0].tacticalProfile, 'animateur');
   assert.equal(parsed.race.runners[0].provenance.tacticalProfile.status, 'unverified');
 });
+
+test('importe séparément les cotes PMU, Paris-Turf et Tiercé Magazine', () => {
+  const result = Importer.fromRecords([
+    {
+      number: '1', name: 'CHEVAL A', status: 'partant',
+      'cote PMU officielle': '3,5',
+      'cote Paris Turf': '4,2',
+      'cote Tierce Magazine': '5,1'
+    }
+  ]);
+  const runner = result.race.runners[0];
+  assert.equal(runner.pmuOdds, 3.5);
+  assert.equal(runner.parisTurfOdds, '4,2');
+  assert.equal(runner.tierceMagazineOdds, '5,1');
+  assert.equal(runner.odds, null);
+});
+
+test('ne transforme pas une cote générique en cote PMU', () => {
+  const result = Importer.fromRecords([
+    { number: '1', name: 'CHEVAL A', status: 'partant', cote: '3,5' }
+  ]);
+  const runner = result.race.runners[0];
+  assert.equal(runner.odds, 3.5);
+  assert.equal(runner.pmuOdds, null);
+  assert.equal(runner.parisTurfOdds, null);
+  assert.equal(runner.tierceMagazineOdds, null);
+  assert.ok(result.warnings.some(w => w.includes('source n’est pas identifiée')));
+});
+
+test('accepte les abréviations de sources seulement quand elles sont explicites', () => {
+  const result = Importer.fromRecords([
+    { number: '1', name: 'CHEVAL A', 'cote PT': '4,2', 'cote TM': '5,1', PMU: '3,5' }
+  ]);
+  assert.equal(result.race.runners[0].pmuOdds, 3.5);
+  assert.equal(result.race.runners[0].parisTurfOdds, '4,2');
+  assert.equal(result.race.runners[0].tierceMagazineOdds, '5,1');
+});
