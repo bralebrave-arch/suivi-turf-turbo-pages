@@ -64,3 +64,35 @@ test('conserve les métadonnées identiques répétées sur plusieurs pages', ()
   assert.equal(result.track, 'Vincennes');
   assert.deepEqual(result.conflicts, []);
 });
+
+test('rejette les numéros dupliqués au lieu de supprimer arbitrairement une ligne', () => {
+  const result = PdfLayout.validateRunnerRows([
+    { number: 7, name: 'CHEVAL A', weight: '58.5' },
+    { number: 7, name: 'CHEVAL B', weight: '60' },
+    { number: 8, name: 'CHEVAL C', weight: '57' }
+  ]);
+  assert.deepEqual(result.duplicateNumbers, [7]);
+  assert.equal(result.accepted.length, 1);
+  assert.equal(result.accepted[0].number, 8);
+  assert.equal(result.rejected.length, 2);
+});
+
+test('rejette les lignes sans nom ou avec poids hors plage plausible', () => {
+  const result = PdfLayout.validateRunnerRows([
+    { number: 1, name: '', weight: '58' },
+    { number: 2, name: 'CHEVAL B', weight: '120' },
+    { number: 3, name: 'CHEVAL C', weight: '58,5' }
+  ]);
+  assert.equal(result.accepted.length, 1);
+  assert.equal(result.accepted[0].weight, 58.5);
+  assert.equal(result.rejected.length, 2);
+});
+
+test('ne modifie pas les lignes valides et conserve leur numéro, nom et poids', () => {
+  const input = [{ number: 4, name: 'CHEVAL TEST', weight: '60.5', sourceRow: { id: 'source' } }];
+  const result = PdfLayout.validateRunnerRows(input);
+  assert.equal(result.accepted[0].number, 4);
+  assert.equal(result.accepted[0].name, 'CHEVAL TEST');
+  assert.equal(result.accepted[0].weight, 60.5);
+  assert.equal(result.accepted[0].sourceRow.id, 'source');
+});
