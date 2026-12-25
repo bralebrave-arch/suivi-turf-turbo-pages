@@ -55,7 +55,43 @@ function fromRecords(records,meta={}){if(!Array.isArray(records)||!records.lengt
 const raceDate=normalizeDate(meta.date||get(first,'date'));const distanceM=checkedNumber(meta.distanceM??get(first,'distanceM'),'Distance',{min:1});
 const race={raceName:text(meta.raceName||get(first,'raceName'))||'Course importée',date:raceDate,track:text(meta.track||get(first,'track')),discipline,distanceM,sourceUrl,collectionStatus:'partial',source,sourceUrl,collectedAt, runners};
 const warnings=[];if(recoveredDrawCount)warnings.push(`${recoveredDrawCount} valeur(s) de corde non numériques ou fusionnées ont été laissées vides ; vérifier la colonne corde sur le journal original.`);
-const raceFields=['date','track','discipline','distanceM','raceName'];for(const field of raceFields){const firstValue=text(get(first,field));const distinct=new Set(records.map(r=>text(get(r,field))).filter(Boolean));if(distinct.size>1)warnings.push(`Métadonnée de course incohérente (${field}) : plusieurs valeurs figurent dans le fichier ; la première ligne a été retenue.`);}if(runners.some(r=>r.status==='unknown'))warnings.push('Certains statuts de partants sont absents ou non reconnus : ils restent « à confirmer ».');if(runners.some(r=>!r.name||!Number.isInteger(r.number)||r.number<1))warnings.push('Des numéros ou noms sont manquants ou invalides.');if(runners.some(r=>r.pmuOdds===null))warnings.push('Aucune cote PMU officielle n’est fournie pour certains chevaux ; les cotes des journaux restent dans leurs champs distincts.');if(runners.some(r=>r.odds!==null)&&runners.every(r=>r.pmuOdds===null&&r.parisTurfOdds===null&&r.tierceMagazineOdds===null))warnings.push('Une cote générique est présente, mais sa source n’est pas identifiée : elle n’est attribuée ni au PMU ni à un journal.');warnings.push('Les données importées sont marquées non vérifiées : contrôler la source, les partants et les non-partants avant analyse.');return {race,warnings,source,importedCount:runners.length};}
-function parseJSON(input,meta={}){const obj=typeof input==='string'?JSON.parse(input):input;const race=Array.isArray(obj)?obj[0]:obj;if(!race||!Array.isArray(race.runners))throw new Error('Le JSON doit contenir une course avec un tableau runners.');const result=fromRecords(race.runners.map(r=>({number:r.number??r.numero,name:r.name??r.nom,status:r.status??r.statut,odds:r.odds?.value??r.odds??r.cote,pmuOdds:r.pmuOdds?.value??r.pmuOdds??r.cotePmu??r.cote_pmu,parisTurfOdds:r.parisTurfOdds?.value??r.parisTurfOdds??r.paris_turf??null,tierceMagazineOdds:r.tierceMagazineOdds?.value??r.tierceMagazineOdds??r.tierce_magazine??null,jockey:r.jockey?.value??r.jockey??r.driver,trainer:r.trainer?.value??r.trainer??r.entraineur,recentForm:r.recentForm?.value??r.recentForm??r.forme,draw:r.draw?.value??r.draw??r.corde,weightKg:r.weightKg?.value??r.weightKg??r.poids,handicapValue:r.handicapValue?.value??r.handicapValue??r.valeurHandicap??r.handicap,tacticalProfile:r.tacticalProfile?.value??r.tacticalProfile??r.profilTactique??r.styleCourse})),{...race,...meta});result.race={...result.race,...race,...meta,runners:result.race.runners.map((runner,i)=>({...race.runners[i],...runner,tacticalProfile:race.runners[i].tacticalProfile??runner.tacticalProfile,historicalPerformances:Array.isArray(race.runners[i].historicalPerformances)?race.runners[i].historicalPerformances:[],provenance:{...runner.provenance,...(race.runners[i].provenance||{})}}))};return result;}
+const raceFields=['date','track','discipline','distanceM','raceName'];for(const field of raceFields){const distinct=new Set(records.map(r=>text(get(r,field))).filter(Boolean));if(distinct.size>1)throw new Error(`Import interrompu : métadonnée de course contradictoire (${field}). Les lignes du fichier ne décrivent pas toutes la même course.`);}const seenNumbers=new Set();for(const runner of runners){if(!Number.isInteger(runner.number)||runner.number<1)throw new Error('Import interrompu : numéro de cheval absent ou invalide.');if(seenNumbers.has(runner.number))throw new Error(`Import interrompu : numéro de cheval dupliqué (${runner.number}). Aucune ligne n’a été supprimée automatiquement.`);seenNumbers.add(runner.number);if(!runner.name)throw new Error(`Import interrompu : nom absent pour le cheval n° ${runner.number}.`);}if(runners.some(r=>r.status==='unknown'))warnings.push('Certains statuts de partants sont absents ou non reconnus : ils restent « à confirmer ».');if(runners.some(r=>!r.name||!Number.isInteger(r.number)||r.number<1))warnings.push('Des numéros ou noms sont manquants ou invalides.');if(runners.some(r=>r.pmuOdds===null))warnings.push('Aucune cote PMU officielle n’est fournie pour certains chevaux ; les cotes des journaux restent dans leurs champs distincts.');if(runners.some(r=>r.odds!==null)&&runners.every(r=>r.pmuOdds===null&&r.parisTurfOdds===null&&r.tierceMagazineOdds===null))warnings.push('Une cote générique est présente, mais sa source n’est pas identifiée : elle n’est attribuée ni au PMU ni à un journal.');warnings.push('Les données importées sont marquées non vérifiées : contrôler la source, les partants et les non-partants avant analyse.');return {race,warnings,source,importedCount:runners.length};}
+function parseJSON(input,meta={}){
+ const obj=typeof input==='string'?JSON.parse(input):input;
+ const race=Array.isArray(obj)?obj[0]:obj;
+ if(!race||!Array.isArray(race.runners))throw new Error('Le JSON doit contenir une course avec un tableau runners.');
+ const fields={
+  odds:['odds','cote'],pmuOdds:['pmuOdds','cotePmu','cote_pmu'],
+  parisTurfOdds:['parisTurfOdds','paris_turf'],tierceMagazineOdds:['tierceMagazineOdds','tierce_magazine'],
+  jockey:['jockey','driver'],trainer:['trainer','entraineur'],recentForm:['recentForm','forme'],
+  draw:['draw','corde'],weightKg:['weightKg','poids'],handicapValue:['handicapValue','valeurHandicap','handicap'],
+  tacticalProfile:['tacticalProfile','profilTactique','styleCourse']
+ };
+ const records=race.runners.map(r=>{
+  const row={number:r.number??r.numero,name:r.name??r.nom,status:r.status??r.statut};
+  const provenance={...(r.provenance||{})};
+  for(const [field,keys] of Object.entries(fields)){
+   let raw;for(const keyName of keys){if(r[keyName]!==undefined){raw=r[keyName];break;}}
+   if(raw&&typeof raw==='object'&&!Array.isArray(raw)&&Object.prototype.hasOwnProperty.call(raw,'value')){
+    row[field]=raw.value;
+    const metadata={status:raw.status,source:raw.source,sourceUrl:raw.sourceUrl,collectedAt:raw.collectedAt,note:raw.note};
+    provenance[field]={...(provenance[field]||{}),...Object.fromEntries(Object.entries(metadata).filter(([,v])=>v!==undefined&&v!==null&&v!==''))};
+   }else row[field]=raw??null;
+  }
+  row.provenance=provenance;
+  return row;
+ });
+ const result=fromRecords(records,{...race,...meta});
+ result.race={
+  ...result.race,...race,...meta,
+  runners:result.race.runners.map((runner,i)=>({
+   ...race.runners[i],...runner,
+   tacticalProfile:race.runners[i].tacticalProfile?.value??race.runners[i].tacticalProfile??runner.tacticalProfile,
+   historicalPerformances:Array.isArray(race.runners[i].historicalPerformances)?race.runners[i].historicalPerformances:[],
+   provenance:{...runner.provenance,...(records[i].provenance||{}),...(race.runners[i].provenance||{})}
+  }))
+ };
+ return result;
+}
 return {parseCSV,fromRecords,parseJSON};
 });
