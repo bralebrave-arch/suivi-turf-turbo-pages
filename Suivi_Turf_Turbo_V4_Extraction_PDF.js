@@ -42,7 +42,7 @@ function validateRunnerRows(rows){
 }
 function reconstructPage(textContent,options={}){
  const items=textContent?.items||textContent||[];
- const lines=groupLines(items,Number.isFinite(options.lineTolerance)?options.lineTolerance:3.5);
+ const lines=groupLines(items,Number.isFinite(options.lineTolerance)?options.lineTolerance:3.5).map(line=>({...line,items:[...line.items].sort((a,b)=>a.x-b.x)}));
  if(!lines.length)throw new Error('Aucun texte positionné exploitable dans cette page PDF. Le document est peut-être scanné ou vide.');
  // Les en-têtes de certains PDF sont répartis sur plusieurs lignes de base.
  // On repère CHEVAUX, puis on vérifie les autres colonnes dans une bande verticale proche.
@@ -57,7 +57,7 @@ function reconstructPage(textContent,options={}){
  if(headerIndex<0)throw new Error('En-têtes du tableau des partants non reconnus sur cette page. Le PDF contient du texte, mais sa structure de colonnes n’a pas été identifiée.');
  // Colonnes du tableau principal LONAB : les pronostics des médias commencent à droite
  // de x≈410 et ne doivent jamais être pris pour des chevaux.
- const boundaries=[34,86,132,184,244,260,280,310,335,365,386,410];
+ const boundaries=[34,86,132,184,244,260,280,310,335,365,386,430];
  const headers=['numero','cheval','jockey','entraineur','proprietaire','sexe_age','corde','poids','perf','gains','parisTurfOdds','tierceMagazineOdds'];
  const rows=[];
  const dataLines=lines.filter(l=>l.y<headerY-3);

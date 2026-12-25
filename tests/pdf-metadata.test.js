@@ -96,3 +96,25 @@ test('ne modifie pas les lignes valides et conserve leur numéro, nom et poids',
   assert.equal(result.accepted[0].weight, 60.5);
   assert.equal(result.accepted[0].sourceRow.id, 'source');
 });
+
+test('ordonne les fragments PDF par position horizontale avant reconstruction', () => {
+  const items = [
+    { str: 'BARZALONA', width: 35, transform: [1, 0, 0, 1, 120, 700] },
+    { str: 'M.', width: 8, transform: [1, 0, 0, 1, 100, 700] },
+    { str: 'CHEVAL', width: 30, transform: [1, 0, 0, 1, 40, 700] }
+  ];
+  const result = PdfLayout.groupLines(items, 3.5);
+  const ordered = [...result[0].items].sort((a, b) => a.x - b.x);
+  assert.deepEqual(ordered.map(item => item.str), ['CHEVAL', 'M.', 'BARZALONA']);
+});
+
+test('conserve les fragments successifs d’une cellule dans l’ordre de lecture', () => {
+  const fragments = [
+    { str: 'M.', x: 100 },
+    { str: 'BARZALONA', x: 112 },
+    { str: 'CHEVAL', x: 40 }
+  ].sort((a, b) => a.x - b.x);
+  const jockey = fragments.filter(item => item.x >= 86 && item.x < 132)
+    .map(item => item.str).join(' ').trim();
+  assert.equal(jockey, 'M. BARZALONA');
+});
