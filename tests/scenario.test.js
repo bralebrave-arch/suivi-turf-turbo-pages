@@ -111,3 +111,56 @@ test('accepte les abréviations de sources seulement quand elles sont explicites
   assert.equal(result.race.runners[0].parisTurfOdds, '4,2');
   assert.equal(result.race.runners[0].tierceMagazineOdds, '5,1');
 });
+
+test('préserve la provenance détaillée des champs JSON déjà vérifiés', () => {
+  const parsed = Importer.parseJSON({
+    raceName: 'Course test', date: '2026-12-25', track: 'Vincennes',
+    discipline: 'trot_attele', distanceM: 2700,
+    runners: [{
+      number: 1, name: 'CHEVAL A', status: 'runner',
+      jockey: { value: 'M. Dupont', status: 'verified', source: 'LeTROT', sourceUrl: 'https://example.org/jockey', collectedAt: '2026-12-25T10:00:00.000Z' },
+      weightKg: { value: 58.5, status: 'corroborated', source: 'Programme officiel' },
+      pmuOdds: { value: 3.5, status: 'unverified', source: 'Import local' }
+    }]
+  });
+  const runner = Core.normalizeRunner(parsed.race.runners[0]);
+  assert.equal(runner.jockey.value, 'M. Dupont');
+  assert.equal(runner.jockey.status, 'verified');
+  assert.equal(runner.jockey.source, 'LeTROT');
+  assert.equal(runner.jockey.sourceUrl, 'https://example.org/jockey');
+  assert.equal(runner.weightKg.value, 58.5);
+  assert.equal(runner.weightKg.status, 'corroborated');
+  assert.equal(runner.pmuOdds.value, 3.5);
+  assert.equal(runner.pmuOdds.source, 'Import local');
+});
+
+test('refuse un import contenant des numéros de chevaux dupliqués', () => {
+  assert.throws(() => Importer.fromRecords([
+    { number: '4', name: 'CHEVAL A', status: 'partant' },
+    { number: '4', name: 'CHEVAL B', status: 'partant' }
+  ]), /numéro de cheval dupliqué \(4\)/i);
+});
+
+test('refuse les métadonnées de course contradictoires dans les lignes importées', () => {
+  assert.throws(() => Importer.fromRecords([
+    { number: '1', name: 'CHEVAL A', date: '25/12/2026' },
+    { number: '2', name: 'CHEVAL B', date: '26/12/2026' }
+  ]), /métadonnée de course contradictoire \(date\)/i);
+});
+
+test('préserve les champs historiques et la provenance détaillée du JSON', () => {
+  const parsed = Importer.parseJSON({
+    raceName: 'Course test', date: '2026-12-25', track: 'Vincennes',
+    discipline: 'trot_attele', distanceM: 2700,
+    runners: [{
+      number: 2, name: 'CHEVAL B', status: 'runner',
+      historicalPerformances: [{ date: '2026-11-01', placing: 2, source: 'LeTROT' }],
+      provenance: { trainer: { status: 'verified', source: 'France Galop' } },
+      trainer: { value: 'Mme Martin', status: 'verified', source: 'France Galop' }
+    }]
+  });
+  const runner = parsed.race.runners[0];
+  assert.equal(runner.trainer.value, 'Mme Martin');
+  assert.equal(runner.provenance.trainer.status, 'verified');
+  assert.equal(runner.historicalPerformances[0].placing, 2);
+});
