@@ -91,16 +91,15 @@ function extractRaceMetadata(pages){
  ).filter(Boolean);
  const all=lines.join('\n');
  const metadata={raceName:null,date:null,track:null,discipline:null,distanceM:null};
- const match=(pattern)=>{const m=all.match(pattern);return m?clean(m[1]):null;};
- // Extraction volontairement stricte : uniquement les champs explicitement libellés.
- // Aucun nom de course, hippodrome ou date n'est déduit d'un simple mot isolé.
+ const match=pattern=>{const m=all.match(pattern);return m?clean(m[1]):null;};
+ // Seuls les libellés explicites sont utilisés : pas de déduction à partir d'un titre isolé.
  metadata.date=match(/(?:date(?:\s+de\s+la\s+course)?|jour)\s*[:\-]\s*(\d{1,2}[\/.]\d{1,2}[\/.]\d{4}|\d{4}-\d{2}-\d{2})/i);
- metadata.track=match(/(?:hippodrome|lieu)\s*[:\-]\s*([A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’ .-]{2,50})/i);
- metadata.raceName=match(/(?:nom\s+de\s+la\s+course|course|prix)\s*[:\-]\s*((?:prix|grand prix|critérium|handicap|prix d[e'u]|prix du|prix de la)\b[^\\n]{2,90})/i);
+ metadata.track=match(/(?:hippodrome|lieu)\s*[:\-]\s*([A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’ .-]{1,48}?)(?=\s+(?:date|distance|discipline|course|prix)\s*[:\-]|$)/i);
+ metadata.raceName=match(/(?:nom\s+de\s+la\s+course|course|prix)\s*[:\-]\s*((?:prix|grand prix|critérium|handicap|prix d[e'u]|prix du|prix de la)\b[^\n]{2,90}?)(?=\s+(?:date|distance|discipline|hippodrome|lieu)\s*[:\-]|$)/i);
  metadata.distanceM=(()=>{const v=match(/(?:distance)\s*[:\-]\s*(\d{3,4})\s*(?:m(?:ètres?)?)?\b/i);return v?Number(v):null;})();
  metadata.discipline=match(/(?:discipline|spécialité)\s*[:\-]\s*(plat|trot(?:\s+attelé|\s+monté)?|haies|steeple(?:-chase)?|cross)/i);
- const found=Object.entries(metadata).filter(([,v])=>v!==null).map(([field])=>field);
- return { ...metadata, detectedFields:found, confidence:found.length?'labelled':'none', method:'labels explicites du PDF', requiresVerification:true };
+ const detectedFields=Object.entries(metadata).filter(([,v])=>v!==null).map(([field])=>field);
+ return {...metadata,detectedFields,confidence:detectedFields.length?'labelled':'none',method:'labels explicites du PDF',requiresVerification:true};
 }
 
 return {groupLines,reconstructPage,reconstructDocument,extractRaceMetadata};
