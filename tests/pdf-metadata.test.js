@@ -42,3 +42,25 @@ test('retourne des champs vides pour un PDF sans texte exploitable', () => {
   assert.equal(result.confidence, 'none');
   assert.equal(result.distanceM, null);
 });
+
+test('signale les métadonnées contradictoires entre pages au lieu de choisir arbitrairement', () => {
+  const result = PdfLayout.extractRaceMetadata([
+    page([['Date :', '25/12/2026'], ['Hippodrome :', 'Vincennes']]),
+    page([['Date :', '26/12/2026'], ['Hippodrome :', 'Auteuil']])
+  ]);
+  assert.equal(result.confidence, 'conflict');
+  assert.equal(result.date, null);
+  assert.equal(result.track, null);
+  assert.equal(result.conflicts.length, 2);
+});
+
+test('conserve les métadonnées identiques répétées sur plusieurs pages', () => {
+  const result = PdfLayout.extractRaceMetadata([
+    page([['Date :', '25/12/2026'], ['Hippodrome :', 'Vincennes']]),
+    page([['Date :', '25/12/2026'], ['Hippodrome :', 'Vincennes']])
+  ]);
+  assert.equal(result.confidence, 'labelled');
+  assert.equal(result.date, '25/12/2026');
+  assert.equal(result.track, 'Vincennes');
+  assert.deepEqual(result.conflicts, []);
+});
