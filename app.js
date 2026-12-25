@@ -64,9 +64,9 @@ $('readPdf').addEventListener('click',async()=>{
   const pdfjs=await loadPdfJs();
   const result=await PdfReader.extractFile(file,pdfjs,PdfLayout);
   const metadata=result.raceMetadata||{};
-  const dateValue=metadata.date?Importer.normalizeDate(metadata.date):'';
+  const dateValue=metadata.date?(()=>{const v=String(metadata.date).trim();const m=v.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/);if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;if(!m)return '';const d=new Date(Date.UTC(+m[3],+m[2]-1,+m[1]));return d.getUTCFullYear()===+m[3]&&d.getUTCMonth()===+m[2]-1&&d.getUTCDate()===+m[1]?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):'';})():'';
   const autoFilled=[];
-  for(const [field,value] of [['raceName',metadata.raceName],['raceDate',dateValue],['track',metadata.track],['discipline',metadata.discipline],['distance',metadata.distanceM]]){
+  for(const [field,value] of [['raceName',metadata.raceName],['raceDate',dateValue],['track',metadata.track],['discipline',metadata.discipline?({'trot attelé':'trot_attele','trot monte':'trot_monte','trot monté':'trot_monte','plat':'plat','haies':'haies','steeple':'steeple','steeple-chase':'steeple','cross':'cross'}[metadata.discipline.toLowerCase()]||metadata.discipline.toLowerCase()):null],['distance',metadata.distanceM]]){
    const input=$(field);
    if(input&&value!==null&&value!==undefined&&String(value)!==''&&!String(input.value||'').trim()){input.value=String(value);autoFilled.push(field);}
   }
