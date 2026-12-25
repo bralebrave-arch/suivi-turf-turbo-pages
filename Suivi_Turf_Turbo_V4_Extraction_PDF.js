@@ -86,20 +86,26 @@ function reconstructDocument(pages){
 }
 
 function extractRaceMetadata(pages){
- const lines=(Array.isArray(pages)?pages:[]).flatMap(page=>
-  groupLines(page?.items||[],3.5).map(line=>clean(line.items.map(x=>x.str).join(' ')))
- ).filter(Boolean);
- const all=lines.join('\n');
- const metadata={raceName:null,date:null,track:null,discipline:null,distanceM:null};
- const match=pattern=>{const m=all.match(pattern);return m?clean(m[1]):null;};
- // Seuls les libellés explicites sont utilisés : pas de déduction à partir d'un titre isolé.
- metadata.date=match(/(?:date(?:\s+de\s+la\s+course)?|jour)\s*[:\-]\s*(\d{1,2}[\/.]\d{1,2}[\/.]\d{4}|\d{4}-\d{2}-\d{2})/i);
- metadata.track=match(/(?:hippodrome|lieu)\s*[:\-]\s*([A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’ .-]{1,48}?)(?=\s+(?:date|distance|discipline|course|prix)\s*[:\-]|$)/i);
- metadata.raceName=match(/(?:nom\s+de\s+la\s+course|course|prix)\s*[:\-]\s*((?:prix|grand prix|critérium|handicap|prix d[e'u]|prix du|prix de la)\b[^\n]{2,90}?)(?=\s+(?:date|distance|discipline|hippodrome|lieu)\s*[:\-]|$)/i);
- metadata.distanceM=(()=>{const v=match(/(?:distance)\s*[:\-]\s*(\d{3,4})\s*(?:m(?:ètres?)?)?\b/i);return v?Number(v):null;})();
- metadata.discipline=match(/(?:discipline|spécialité)\s*[:\-]\s*(plat|trot(?:\s+attelé|\s+monté)?|haies|steeple(?:-chase)?|cross)/i);
+ const pageValues=(Array.isArray(pages)?pages:[]).map(page=>{
+  const lines=groupLines(page?.items||[],3.5).map(line=>clean(line.items.map(x=>x.str).join(' '))).filter(Boolean);
+  const all=lines.join('\n');
+  const match=pattern=>{const m=all.match(pattern);return m?clean(m[1]):null;};
+  return {
+   raceName:match(/(?:nom\s+de\s+la\s+course|course|prix)\s*[:\-]\s*((?:prix|grand prix|critérium|handicap|prix d[e'u]|prix du|prix de la)\b[^\n]{2,90}?)(?=\s+(?:date|distance|discipline|hippodrome|lieu)\s*[:\-]|\n|$)/i),
+   date:match(/(?:date(?:\s+de\s+la\s+course)?|jour)\s*[:\-]\s*(\d{1,2}[\/.]\d{1,2}[\/.]\d{4}|\d{4}-\d{2}-\d{2})/i),
+   track:match(/(?:hippodrome|lieu)\s*[:\-]\s*([A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’ .-]{1,48}?)(?=\s+(?:date|distance|discipline|course|prix)\s*[:\-]|\n|$)/i),
+   discipline:match(/(?:discipline|spécialité)\s*[:\-]\s*(plat|trot(?:\s+attelé|\s+monté)?|haies|steeple(?:-chase)?|cross)/i),
+   distanceM:(()=>{const v=match(/(?:distance)\s*[:\-]\s*(\d{3,4})\s*(?:m(?:ètres?)?)?\b/i);return v?Number(v):null;})()
+  };
+ });
+ const metadata={},conflicts=[];
+ for(const field of ['raceName','date','track','discipline','distanceM']){
+  const values=[...new Set(pageValues.map(x=>x[field]).filter(v=>v!==null&&v!==''))];
+  if(values.length>1){metadata[field]=null;conflicts.push({field,values});}
+  else metadata[field]=values[0]??null;
+ }
  const detectedFields=Object.entries(metadata).filter(([,v])=>v!==null).map(([field])=>field);
- return {...metadata,detectedFields,confidence:detectedFields.length?'labelled':'none',method:'labels explicites du PDF',requiresVerification:true};
+ return {...metadata,detectedFields,conflicts,confidence:conflicts.length?'conflict':detectedFields.length?'labelled':'none',method:'labels explicites du PDF',requiresVerification:true};
 }
 
 return {groupLines,reconstructPage,reconstructDocument,extractRaceMetadata};
