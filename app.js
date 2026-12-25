@@ -63,6 +63,13 @@ $('readPdf').addEventListener('click',async()=>{
  try{
   const pdfjs=await loadPdfJs();
   const result=await PdfReader.extractFile(file,pdfjs,PdfLayout);
+  const metadata=result.raceMetadata||{};
+  const dateValue=metadata.date?Importer.normalizeDate(metadata.date):'';
+  const autoFilled=[];
+  for(const [field,value] of [['raceName',metadata.raceName],['raceDate',dateValue],['track',metadata.track],['discipline',metadata.discipline],['distance',metadata.distanceM]]){
+   const input=$(field);
+   if(input&&value!==null&&value!==undefined&&String(value)!==''&&!String(input.value||'').trim()){input.value=String(value);autoFilled.push(field);}
+  }
   if(!result.text){$('pdfStatus').textContent=`${result.pageCount} page(s) examinée(s), mais aucun tableau exploitable reconnu.`;show('Aucun tableau n’a pu être reconstruit. Essaie l’import par texte copié ou vérifie si le PDF est scanné.','warn');return;}
   $('lonabText').value=result.text;
   $('pdfStatus').textContent=`PDF lu localement : ${result.pageCount} page(s), ${result.rowCount} ligne(s) de chevaux reconstituée(s). Fichier : ${result.fileName}. Vérifie chaque ligne sur le document original.`;
