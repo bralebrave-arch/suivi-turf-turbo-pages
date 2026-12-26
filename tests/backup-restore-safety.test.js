@@ -10,6 +10,9 @@ test('une sauvegarde complète conserve les données et est indépendante des ob
   const original = race('race-1', {
     expertPredictions: [{ selection5: [1, 2, 3, 4, 5] }],
     expertEvaluations: [{ officialArrival: [2, 1, 3] }],
+    ground: { value: 'souple', status: 'verified', source: 'France Galop' },
+    surface: { value: 'gazon', status: 'verified', source: 'France Galop' },
+    startType: { value: 'autostart', status: 'verified', source: 'LeTROT' },
     officialArrival: [2, 1, 3],
     runners: [{ id: 'runner-1', number: 1, name: 'CHEVAL TEST', historicalPerformances: [{ date: '2026-01-01', placing: 2 }] }]
   });
@@ -92,6 +95,9 @@ test('l’import normalisé restitue chevaux, performances, pronostics, arrivée
   assert.equal(restored.runners[0].weightKg.value, 58);
   assert.deepEqual(restored.runners[0].historicalPerformances, original.runners[0].historicalPerformances);
   assert.deepEqual(restored.runners[0].provenance, original.runners[0].provenance);
+  assert.deepEqual(restored.ground, original.ground);
+  assert.deepEqual(restored.surface, original.surface);
+  assert.deepEqual(restored.startType, original.startType);
   assert.equal(restored.runners[0].pmuOdds.value, 4.2);
   assert.deepEqual(restored.expertPredictions, original.expertPredictions);
   assert.deepEqual(restored.expertEvaluations, original.expertEvaluations);
