@@ -14,6 +14,27 @@ function validateBackup(data){
  }
  return {valid:true,count:data.races.length};
 }
+function normalizeImportedRaces(data,normalizeRace){
+ const check=validateBackup(data);
+ if(!check.valid)throw new Error(check.reason);
+ if(typeof normalizeRace!=='function')throw new Error('Le normaliseur de course est indisponible.');
+ const clone=value=>JSON.parse(JSON.stringify(value));
+ return data.races.map(r=>{
+  const normalizedRace=normalizeRace(r);
+  const originalById=new Map((r.runners||[]).map(runner=>[String(runner.id),runner]));
+  normalizedRace.runners=normalizedRace.runners.map(runner=>{
+   const original=originalById.get(String(runner.id))||{};
+   const restored={...runner,provenance:clone(original.provenance||{}),historicalPerformances:clone(Array.isArray(original.historicalPerformances)?original.historicalPerformances:runner.historicalPerformances||[])};
+   for(const field of ['jockey','trainer','draw','weightKg','handicapValue','odds','pmuOdds','parisTurfOdds','tierceMagazineOdds','recentForm','distanceSuitability','trackSuitability','groundSuitability','disciplineSuitability','valueSuitability','scenarioSuitability','tacticalProfile']){
+    const value=original[field];if(value!==undefined&&value!==null)restored[field]=clone(value);
+   }
+   return restored;
+  });
+  for(const field of ['expertPredictions','expertEvaluations','officialArrival'])normalizedRace[field]=Array.isArray(r[field])?clone(r[field]):[];
+  for(const field of ['learning','learningSummary','predictionHistory','evaluationHistory','baselinePredictions','source','sourceUrl','collectedAt','collectionStatus','ground','surface','startType','country','meeting','raceNumber','localTime'])if(r[field]!==undefined)normalizedRace[field]=clone(r[field]);
+  return normalizedRace;
+ });
+}
 function parseCSVRows(input){
  if(typeof input!=='string')throw new Error('Le contenu CSV doit être du texte.');
  const text=input.replace(/^\uFEFF/,'');
@@ -88,5 +109,5 @@ function mergeRaces(existing,incoming){
  });
  return {races:result,added,duplicates,conflicts,conflictItems};
 }
-root.TurfV4Backup={buildBackup,validateBackup,mergeRaces,readStoredRaces,readSnapshotRaces,writeStoredRaces,parseCSVRows};
+root.TurfV4Backup={buildBackup,validateBackup,normalizeImportedRaces,mergeRaces,readStoredRaces,readSnapshotRaces,writeStoredRaces,parseCSVRows};
 })(typeof window!=='undefined'?window:globalThis);
