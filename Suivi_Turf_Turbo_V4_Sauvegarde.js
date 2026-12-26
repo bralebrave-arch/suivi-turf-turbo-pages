@@ -29,7 +29,9 @@ function normalizeImportedRaces(data,normalizeRace){
    return restored;
   });
   for(const field of ['expertPredictions','expertEvaluations','officialArrival'])normalizedRace[field]=Array.isArray(r[field])?clone(r[field]):[];
-  for(const field of ['learning','learningSummary','predictionHistory','evaluationHistory','baselinePredictions','source','sourceUrl','collectedAt','collectionStatus','ground','surface','startType','country','meeting','raceNumber','localTime'])if(r[field]!==undefined)normalizedRace[field]=clone(r[field]);
+  // Le noyau V4 normalise déjà les champs de course (notamment terrain, surface et départ) ;
+  // on ne restaure ici que les métadonnées et historiques complémentaires qu’il ne connaît pas.
+  for(const field of ['learning','learningSummary','predictionHistory','evaluationHistory','baselinePredictions','country','meeting','raceNumber'])if(r[field]!==undefined)normalizedRace[field]=clone(r[field]);
   return normalizedRace;
  });
 }
