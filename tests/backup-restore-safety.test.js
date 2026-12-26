@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 require('../Suivi_Turf_Turbo_V4_Sauvegarde.js');
 const Backup = globalThis.TurfV4Backup;
+const Core = require('../Suivi_Turf_Turbo_V4_Noyau_Donnees.js');
 
 const race = (id, extra = {}) => ({ id, raceName: 'Prix test', date: '2026-12-26', runners: [{ id: 'runner-1', number: 1, name: 'CHEVAL TEST' }], ...extra });
 
@@ -9,6 +10,9 @@ test('une sauvegarde complète conserve les données et est indépendante des ob
   const original = race('race-1', {
     expertPredictions: [{ selection5: [1, 2, 3, 4, 5] }],
     expertEvaluations: [{ officialArrival: [2, 1, 3] }],
+    ground: { value: 'souple', status: 'verified', source: 'France Galop' },
+    surface: { value: 'gazon', status: 'verified', source: 'France Galop' },
+    startType: { value: 'autostart', status: 'verified', source: 'LeTROT' },
     officialArrival: [2, 1, 3],
     runners: [{ id: 'runner-1', number: 1, name: 'CHEVAL TEST', historicalPerformances: [{ date: '2026-01-01', placing: 2 }] }]
   });
@@ -64,4 +68,45 @@ test('un enregistrement crée une copie de sécurité et une écriture échouée
 test('la restauration refuse un stockage local illisible au lieu de le remplacer', () => {
   const storage = { getItem() { return '{invalide'; }, setItem() { throw new Error('ne doit pas écrire'); } };
   assert.throws(() => Backup.writeStoredRaces(storage, 'races', 'snapshot', [race('new')]), /endommagé/);
+});
+
+test('l’import normalisé restitue chevaux, performances, pronostics, arrivées et apprentissage', () => {
+  const original = race('restore-roundtrip', {
+    runners: [{
+      id: 'runner-1', number: 1, name: 'CHEVAL TEST', jockey: 'JOCKEY', trainer: 'ENTRAINEUR',
+      weightKg: 58, pmuOdds: { value: 4.2, source: 'PMU' },
+      provenance: { pmuOdds: { sourceUrl: 'https://example.test/odds', verified: true } },
+      historicalPerformances: [{ date: '2026-10-01', placing: 1, distance: 1600 }]
+    }],
+    expertPredictions: [{ expert: 'Conseil', selection5: [1, 2, 3, 4, 5], selection7: [1, 2, 3, 4, 5, 6, 7] }],
+    expertEvaluations: [{ expert: 'Conseil', found: [1, 2] }],
+    ground: { value: 'souple', status: 'verified', source: 'France Galop' },
+    surface: { value: 'gazon', status: 'verified', source: 'France Galop' },
+    startType: { value: 'autostart', status: 'verified', source: 'LeTROT' },
+    officialArrival: [2, 1, 3],
+    learning: { experts: { Conseil: { evaluatedRaces: 6, coverage: 0.67 } } },
+    learningSummary: { evaluatedRaces: 6 },
+    predictionHistory: [{ version: 'initial', picks: [1, 2, 3, 4, 5] }],
+    evaluationHistory: [{ arrival: [2, 1, 3] }]
+  });
+  const backup = Backup.buildBackup([original]);
+  // Utilise le véritable noyau V4, comme le parcours d’import de l’application.
+  const restored = Backup.normalizeImportedRaces(backup, Core.normalizeRace)[0];
+  assert.equal(restored.runners[0].name, 'CHEVAL TEST');
+  assert.equal(restored.runners[0].jockey.value, 'JOCKEY');
+  assert.equal(restored.runners[0].trainer.value, 'ENTRAINEUR');
+  assert.equal(restored.runners[0].weightKg.value, 58);
+  assert.deepEqual(restored.runners[0].historicalPerformances, original.runners[0].historicalPerformances);
+  assert.deepEqual(restored.runners[0].provenance, original.runners[0].provenance);
+  assert.deepEqual(restored.ground, original.ground);
+  assert.deepEqual(restored.surface, original.surface);
+  assert.deepEqual(restored.startType, original.startType);
+  assert.equal(restored.runners[0].pmuOdds.value, 4.2);
+  assert.deepEqual(restored.expertPredictions, original.expertPredictions);
+  assert.deepEqual(restored.expertEvaluations, original.expertEvaluations);
+  assert.deepEqual(restored.officialArrival, original.officialArrival);
+  assert.deepEqual(restored.learning, original.learning);
+  assert.deepEqual(restored.learningSummary, original.learningSummary);
+  assert.deepEqual(restored.predictionHistory, original.predictionHistory);
+  assert.deepEqual(restored.evaluationHistory, original.evaluationHistory);
 });
