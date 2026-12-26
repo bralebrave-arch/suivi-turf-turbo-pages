@@ -65,3 +65,40 @@ test('la restauration refuse un stockage local illisible au lieu de le remplacer
   const storage = { getItem() { return '{invalide'; }, setItem() { throw new Error('ne doit pas écrire'); } };
   assert.throws(() => Backup.writeStoredRaces(storage, 'races', 'snapshot', [race('new')]), /endommagé/);
 });
+
+test('l’import normalisé restitue chevaux, performances, pronostics, arrivées et apprentissage', () => {
+  const original = race('restore-roundtrip', {
+    runners: [{
+      id: 'runner-1', number: 1, name: 'CHEVAL TEST', jockey: 'JOCKEY', trainer: 'ENTRAINEUR',
+      weightKg: 58, pmuOdds: { value: 4.2, source: 'PMU' },
+      provenance: { pmuOdds: { sourceUrl: 'https://example.test/odds', verified: true } },
+      historicalPerformances: [{ date: '2026-10-01', placing: 1, distance: 1600 }]
+    }],
+    expertPredictions: [{ expert: 'Conseil', selection5: [1, 2, 3, 4, 5], selection7: [1, 2, 3, 4, 5, 6, 7] }],
+    expertEvaluations: [{ expert: 'Conseil', found: [1, 2] }],
+    officialArrival: [2, 1, 3],
+    learning: { experts: { Conseil: { evaluatedRaces: 6, coverage: 0.67 } } },
+    learningSummary: { evaluatedRaces: 6 },
+    predictionHistory: [{ version: 'initial', picks: [1, 2, 3, 4, 5] }],
+    evaluationHistory: [{ arrival: [2, 1, 3] }]
+  });
+  const backup = Backup.buildBackup([original]);
+  // Simule le noyau qui normalise les champs standards mais ne connaît pas les champs d’apprentissage.
+  const restored = Backup.normalizeImportedRaces(backup, r => ({
+    id: r.id, runners: r.runners.map(x => ({ id: x.id, number: x.number, name: x.name }))
+  }))[0];
+  assert.equal(restored.runners[0].name, 'CHEVAL TEST');
+  assert.equal(restored.runners[0].jockey, 'JOCKEY');
+  assert.equal(restored.runners[0].trainer, 'ENTRAINEUR');
+  assert.equal(restored.runners[0].weightKg, 58);
+  assert.deepEqual(restored.runners[0].historicalPerformances, original.runners[0].historicalPerformances);
+  assert.deepEqual(restored.runners[0].provenance, original.runners[0].provenance);
+  assert.deepEqual(restored.runners[0].pmuOdds, original.runners[0].pmuOdds);
+  assert.deepEqual(restored.expertPredictions, original.expertPredictions);
+  assert.deepEqual(restored.expertEvaluations, original.expertEvaluations);
+  assert.deepEqual(restored.officialArrival, original.officialArrival);
+  assert.deepEqual(restored.learning, original.learning);
+  assert.deepEqual(restored.learningSummary, original.learningSummary);
+  assert.deepEqual(restored.predictionHistory, original.predictionHistory);
+  assert.deepEqual(restored.evaluationHistory, original.evaluationHistory);
+});
