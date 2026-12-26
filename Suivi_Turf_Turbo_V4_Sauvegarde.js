@@ -25,9 +25,7 @@ function normalizeImportedRaces(data,normalizeRace){
   normalizedRace.runners=normalizedRace.runners.map(runner=>{
    const original=originalById.get(String(runner.id))||{};
    const restored={...runner,provenance:clone(original.provenance||{}),historicalPerformances:clone(Array.isArray(original.historicalPerformances)?original.historicalPerformances:runner.historicalPerformances||[])};
-   for(const field of ['jockey','trainer','draw','weightKg','handicapValue','odds','pmuOdds','parisTurfOdds','tierceMagazineOdds','recentForm','distanceSuitability','trackSuitability','groundSuitability','disciplineSuitability','valueSuitability','scenarioSuitability','tacticalProfile']){
-    const value=original[field];if(value!==undefined&&value!==null)restored[field]=clone(value);
-   }
+   // Les champs connus sont déjà normalisés par le noyau V4 ; ne pas les écraser avec leurs valeurs brutes.
    return restored;
   });
   for(const field of ['expertPredictions','expertEvaluations','officialArrival'])normalizedRace[field]=Array.isArray(r[field])?clone(r[field]):[];
