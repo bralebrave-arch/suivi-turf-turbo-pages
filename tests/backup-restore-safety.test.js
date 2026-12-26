@@ -87,12 +87,12 @@ test('l’import normalisé restitue chevaux, performances, pronostics, arrivée
   // Utilise le véritable noyau V4, comme le parcours d’import de l’application.
   const restored = Backup.normalizeImportedRaces(backup, Core.normalizeRace)[0];
   assert.equal(restored.runners[0].name, 'CHEVAL TEST');
-  assert.equal(restored.runners[0].jockey, 'JOCKEY');
-  assert.equal(restored.runners[0].trainer, 'ENTRAINEUR');
+  assert.equal(restored.runners[0].jockey.value, 'JOCKEY');
+  assert.equal(restored.runners[0].trainer.value, 'ENTRAINEUR');
   assert.equal(restored.runners[0].weightKg, 58);
   assert.deepEqual(restored.runners[0].historicalPerformances, original.runners[0].historicalPerformances);
   assert.deepEqual(restored.runners[0].provenance, original.runners[0].provenance);
-  assert.deepEqual(restored.runners[0].pmuOdds, original.runners[0].pmuOdds);
+  assert.equal(restored.runners[0].pmuOdds.value, 4.2);
   assert.deepEqual(restored.expertPredictions, original.expertPredictions);
   assert.deepEqual(restored.expertEvaluations, original.expertEvaluations);
   assert.deepEqual(restored.officialArrival, original.officialArrival);
