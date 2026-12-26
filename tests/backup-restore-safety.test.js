@@ -89,7 +89,7 @@ test('l’import normalisé restitue chevaux, performances, pronostics, arrivée
   assert.equal(restored.runners[0].name, 'CHEVAL TEST');
   assert.equal(restored.runners[0].jockey.value, 'JOCKEY');
   assert.equal(restored.runners[0].trainer.value, 'ENTRAINEUR');
-  assert.equal(restored.runners[0].weightKg, 58);
+  assert.equal(restored.runners[0].weightKg.value, 58);
   assert.deepEqual(restored.runners[0].historicalPerformances, original.runners[0].historicalPerformances);
   assert.deepEqual(restored.runners[0].provenance, original.runners[0].provenance);
   assert.equal(restored.runners[0].pmuOdds.value, 4.2);
