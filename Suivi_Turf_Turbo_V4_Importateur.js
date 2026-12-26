@@ -5,7 +5,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;if(root)root.TurfV4Importer=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const text=v=>v==null?'':String(v).trim();
-const aliases={number:['number','numero','numéro','n°','no','num','n° cheval','numero cheval','numéro cheval'],name:['name','nom','cheval','chevaux','horse','nom du cheval'],status:['status','statut','partant','etat','état'],odds:['odds','cote','côtes','rapport','cote probable'],pmuOdds:['pmu','cote pmu','cote officielle pmu','cote pmu officielle','cotes pmu','pmu odds'],parisTurfOdds:['paristurfodds','paris turf','cote paris turf','cotes paris turf','cote pt','cotes pt'],tierceMagazineOdds:['tiercemagazineodds','tierce magazine','cote tierce magazine','cotes tierce magazine','cote tm','cotes tm'],jockey:['jockey','jockeys','driver','driver_jockey','monte'],trainer:['trainer','entraineur','entraîneur','entraineurs'],recentForm:['recentform','forme','musique','forme_recente','forme récente','perf.','perf','performances'],draw:['draw','corde','n° corde','numero corde'],weightKg:['weightkg','poids','poids_kg','poids porte','poids porté'],handicapValue:['handicapvalue','valeur handicap','valeur handicap officielle','valeur','handicap','valeur kg'],raceName:['racename','course','nom_course','nom de course'],date:['date','date_course'],track:['track','hippodrome','piste'],discipline:['discipline','specialite','spécialité'],distanceM:['distancem','distance','distance_m'],source:['source','origine','source_donnee','source donnée'],sourceUrl:['sourceurl','url_source','lien_source'],tacticalProfile:['tacticalprofile','profil tactique','style de course','style course','profil course']};
+const aliases={number:['number','numero','numéro','n°','no','num','n° cheval','numero cheval','numéro cheval'],name:['name','nom','cheval','chevaux','horse','nom du cheval'],status:['status','statut','partant','etat','état'],odds:['odds','cote','côtes','rapport','cote probable'],pmuOdds:['pmuOdds','pmu','cote pmu','cote officielle pmu','cote pmu officielle','cotes pmu','pmu odds'],parisTurfOdds:['paristurfodds','paris turf','cote paris turf','cotes paris turf','cote pt','cotes pt'],tierceMagazineOdds:['tiercemagazineodds','tierce magazine','cote tierce magazine','cotes tierce magazine','cote tm','cotes tm'],jockey:['jockey','jockeys','driver','driver_jockey','monte'],trainer:['trainer','entraineur','entraîneur','entraineurs'],recentForm:['recentform','forme','musique','forme_recente','forme récente','perf.','perf','performances'],draw:['draw','corde','n° corde','numero corde'],weightKg:['weightkg','poids','poids_kg','poids porte','poids porté'],handicapValue:['handicapvalue','valeur handicap','valeur handicap officielle','valeur','handicap','valeur kg'],raceName:['racename','course','nom_course','nom de course'],date:['date','date_course'],track:['track','hippodrome','piste'],discipline:['discipline','specialite','spécialité'],distanceM:['distancem','distance','distance_m'],source:['source','origine','source_donnee','source donnée'],sourceUrl:['sourceurl','url_source','lien_source'],tacticalProfile:['tacticalprofile','profil tactique','style de course','style course','profil course']};
 const key=s=>text(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\s-]+/g,'_');
 function get(row,k){const wanted=aliases[k]||[k];for(const [rk,v] of Object.entries(row)){if(wanted.some(a=>key(a)===key(rk)))return v;}return null;}
 function num(v,label='valeur'){if(v==null||text(v)==='')return null;let source=String(v).trim();if(label==='Poids')source=source.replace(/\s*\.?\s*kg\s*$/i,'');const raw=source.replace(/\s/g,'').replace(',','.');if(!/^-?(?:\d+\.?\d*|\.\d+)$/.test(raw))throw new Error(`${label} invalide : « ${text(v)} » n'est pas un nombre exploitable.`);const n=Number(raw);if(!Number.isFinite(n))throw new Error(`${label} invalide.`);return n;}
@@ -84,12 +84,22 @@ function parseJSON(input,meta={}){
  const result=fromRecords(records,{...race,...meta});
  result.race={
   ...result.race,...race,...meta,
-  runners:result.race.runners.map((runner,i)=>({
-   ...race.runners[i],...runner,
-   tacticalProfile:race.runners[i].tacticalProfile?.value??race.runners[i].tacticalProfile??runner.tacticalProfile,
-   historicalPerformances:Array.isArray(race.runners[i].historicalPerformances)?race.runners[i].historicalPerformances:[],
-   provenance:{...runner.provenance,...(records[i].provenance||{}),...(race.runners[i].provenance||{})}
-  }))
+  runners:result.race.runners.map((runner,i)=>{
+   const original=race.runners[i]||{};
+   const provenance={...runner.provenance,...(records[i].provenance||{}),...(original.provenance||{})};
+   const preserve=(field,value)=>value&&typeof value==='object'&&Object.prototype.hasOwnProperty.call(value,'value')?value:(value==null?null:{value,...(provenance[field]||{})});
+   return {
+    ...original,...runner,
+    jockey:preserve('jockey',original.jockey)??preserve('jockey',runner.jockey),
+    trainer:preserve('trainer',original.trainer)??preserve('trainer',runner.trainer),
+    weightKg:preserve('weightKg',original.weightKg)??preserve('weightKg',runner.weightKg),
+    pmuOdds:preserve('pmuOdds',original.pmuOdds)??preserve('pmuOdds',runner.pmuOdds),
+    odds:preserve('odds',original.odds)??preserve('odds',runner.odds),
+    tacticalProfile:original.tacticalProfile?.value??original.tacticalProfile??runner.tacticalProfile,
+    historicalPerformances:Array.isArray(original.historicalPerformances)?original.historicalPerformances:[],
+    provenance
+   };
+  })
  };
  return result;
 }
