@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 require('../Suivi_Turf_Turbo_V4_Sauvegarde.js');
 const Backup = globalThis.TurfV4Backup;
+const Core = require('../Suivi_Turf_Turbo_V4_Noyau_Donnees.js');
 
 const race = (id, extra = {}) => ({ id, raceName: 'Prix test', date: '2026-12-26', runners: [{ id: 'runner-1', number: 1, name: 'CHEVAL TEST' }], ...extra });
 
@@ -83,10 +84,8 @@ test('l’import normalisé restitue chevaux, performances, pronostics, arrivée
     evaluationHistory: [{ arrival: [2, 1, 3] }]
   });
   const backup = Backup.buildBackup([original]);
-  // Simule le noyau qui normalise les champs standards mais ne connaît pas les champs d’apprentissage.
-  const restored = Backup.normalizeImportedRaces(backup, r => ({
-    id: r.id, runners: r.runners.map(x => ({ id: x.id, number: x.number, name: x.name }))
-  }))[0];
+  // Utilise le véritable noyau V4, comme le parcours d’import de l’application.
+  const restored = Backup.normalizeImportedRaces(backup, Core.normalizeRace)[0];
   assert.equal(restored.runners[0].name, 'CHEVAL TEST');
   assert.equal(restored.runners[0].jockey, 'JOCKEY');
   assert.equal(restored.runners[0].trainer, 'ENTRAINEUR');
