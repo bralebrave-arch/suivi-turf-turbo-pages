@@ -14,6 +14,27 @@ function validateBackup(data){
  }
  return {valid:true,count:data.races.length};
 }
+function normalizeImportedRaces(data,normalizeRace){
+ const check=validateBackup(data);
+ if(!check.valid)throw new Error(check.reason);
+ if(typeof normalizeRace!=='function')throw new Error('Le normaliseur de course est indisponible.');
+ const clone=value=>JSON.parse(JSON.stringify(value));
+ return data.races.map(r=>{
+  const normalizedRace=normalizeRace(r);
+  const originalById=new Map((r.runners||[]).map(runner=>[String(runner.id),runner]));
+  normalizedRace.runners=normalizedRace.runners.map(runner=>{
+   const original=originalById.get(String(runner.id))||{};
+   const restored={...runner,provenance:clone(original.provenance||{}),historicalPerformances:clone(Array.isArray(original.historicalPerformances)?original.historicalPerformances:runner.historicalPerformances||[])};
+   // Les champs connus sont déjà normalisés par le noyau V4 ; ne pas les écraser avec leurs valeurs brutes.
+   return restored;
+  });
+  for(const field of ['expertPredictions','expertEvaluations','officialArrival'])normalizedRace[field]=Array.isArray(r[field])?clone(r[field]):[];
+  // Le noyau V4 normalise déjà les champs de course (notamment terrain, surface et départ) ;
+  // on ne restaure ici que les métadonnées et historiques complémentaires qu’il ne connaît pas.
+  for(const field of ['learning','learningSummary','predictionHistory','evaluationHistory','baselinePredictions','country','meeting','raceNumber','source','sourceUrl','collectedAt','collectionStatus','localTime'])if(r[field]!==undefined)normalizedRace[field]=clone(r[field]);
+  return normalizedRace;
+ });
+}
 function parseCSVRows(input){
  if(typeof input!=='string')throw new Error('Le contenu CSV doit être du texte.');
  const text=input.replace(/^\uFEFF/,'');
@@ -56,7 +77,8 @@ function readSnapshotRaces(storage,snapshotKey){
 function writeStoredRaces(storage,key,snapshotKey,list){
  if(!Array.isArray(list))throw new Error('Les courses à enregistrer doivent former une liste.');
  const previous=readStoredRaces(storage,key);
- const previousRaw=storage.getItem(key);
+ let previousRaw;
+ try{previousRaw=storage.getItem(key);}catch(_){throw new Error('Seconde lecture du stockage impossible. Aucune écriture effectuée pour protéger les données existantes.');}
  let payload;
  try{payload=JSON.stringify(list);if(typeof payload!=='string')throw new Error();}catch(_){throw new Error('Préparation de la sauvegarde impossible.');}
  if(previousRaw!==null){
@@ -71,6 +93,11 @@ function writeStoredRaces(storage,key,snapshotKey,list){
  }
  return list;
 }
+function stableStringify(value){
+ if(Array.isArray(value))return '['+value.map(stableStringify).join(',')+']';
+ if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+stableStringify(value[key])).join(',')+'}';
+ return JSON.stringify(value);
+}
 function mergeRaces(existing,incoming){
  if(!Array.isArray(existing)||!Array.isArray(incoming)) throw new Error('Les données à fusionner doivent être des listes.');
  const result=existing.slice(), ids=new Map();
@@ -81,12 +108,12 @@ function mergeRaces(existing,incoming){
   const key=String(r.id);
   if(ids.has(key)){
    const old=result[ids.get(key)];
-   if(JSON.stringify(old)===JSON.stringify(r)) duplicates++; else {conflicts++;conflictItems.push({reason:'same_id_different_data',id:key,existing:old,incoming:r});}
+   if(stableStringify(old)===stableStringify(r)) duplicates++; else {conflicts++;conflictItems.push({reason:'same_id_different_data',id:key,existing:old,incoming:r});}
    return;
   }
   ids.set(key,result.length);result.push(r);added++;
  });
  return {races:result,added,duplicates,conflicts,conflictItems};
 }
-root.TurfV4Backup={buildBackup,validateBackup,mergeRaces,readStoredRaces,readSnapshotRaces,writeStoredRaces,parseCSVRows};
+root.TurfV4Backup={buildBackup,validateBackup,normalizeImportedRaces,mergeRaces,readStoredRaces,readSnapshotRaces,writeStoredRaces,parseCSVRows};
 })(typeof window!=='undefined'?window:globalThis);
