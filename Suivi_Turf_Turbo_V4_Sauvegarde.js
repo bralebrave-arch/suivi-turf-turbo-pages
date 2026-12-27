@@ -77,7 +77,8 @@ function readSnapshotRaces(storage,snapshotKey){
 function writeStoredRaces(storage,key,snapshotKey,list){
  if(!Array.isArray(list))throw new Error('Les courses à enregistrer doivent former une liste.');
  const previous=readStoredRaces(storage,key);
- const previousRaw=storage.getItem(key);
+ let previousRaw;
+ try{previousRaw=storage.getItem(key);}catch(_){throw new Error('Seconde lecture du stockage impossible. Aucune écriture effectuée pour protéger les données existantes.');}
  let payload;
  try{payload=JSON.stringify(list);if(typeof payload!=='string')throw new Error();}catch(_){throw new Error('Préparation de la sauvegarde impossible.');}
  if(previousRaw!==null){
