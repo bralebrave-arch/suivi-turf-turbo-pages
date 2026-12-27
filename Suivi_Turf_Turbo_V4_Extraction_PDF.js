@@ -43,18 +43,28 @@ function validateRunnerRows(rows){
 // Rattache prudemment les fragments d'une ligne immédiatement précédente au partant
 // courant lorsque le PDF a séparé le nom, le jockey ou l'entraîneur sur plusieurs lignes.
 function mergeRunnerFragments(lines,headerY){
- const ordered=[...lines].sort((a,b)=>b.y-a.y);
+ const ordered=[...lines].filter(line=>line.y<headerY-3).sort((a,b)=>b.y-a.y);
  const merged=[];
+ let pending=[];
  const isNumberLine=line=>line.items.some(x=>x.x>=15&&x.x<35&&/^\\d{1,2}$/.test(x.str));
- const hasRunnerIdentity=line=>line.items.some(x=>x.x>=35&&x.x<86&&/[A-Za-zÀ-ÿ]{2,}/.test(x.str));
+ const identityFragments=line=>line.items.filter(x=>x.x>=35&&x.x<244&&/[A-Za-zÀ-ÿ]{2,}/.test(x.str));
  for(const line of ordered){
-  if(line.y>=headerY-3||isNumberLine(line)||!hasRunnerIdentity(line)){merged.push(line);continue;}
-  const next=merged[merged.length-1];
-  if(!next||!isNumberLine(next)||Math.abs(next.y-line.y)>24){merged.push(line);continue;}
-  const fragmentItems=line.items.filter(x=>x.x>=35&&x.x<244);
-  if(!fragmentItems.length){merged.push(line);continue;}
-  next.items.push(...fragmentItems);
-  next.items.sort((a,b)=>a.x-b.x);
+  if(isNumberLine(line)){
+   const current={...line,items:[...line.items]};
+   const close=pending.filter(p=>Math.abs(p.y-current.y)<=24);
+   for(const fragment of close)current.items.push(...identityFragments(fragment));
+   current.items.sort((a,b)=>a.x-b.x);
+   merged.push(current);
+   pending=pending.filter(p=>Math.abs(p.y-current.y)>24);
+   continue;
+  }
+  const fragments=identityFragments(line);
+  if(!fragments.length)continue;
+  const previous=merged[merged.length-1];
+  if(previous&&Math.abs(previous.y-line.y)<=24){
+   previous.items.push(...fragments);
+   previous.items.sort((a,b)=>a.x-b.x);
+  }else pending.push(line);
  }
  return merged;
 }
