@@ -93,6 +93,11 @@ function writeStoredRaces(storage,key,snapshotKey,list){
  }
  return list;
 }
+function stableStringify(value){
+ if(Array.isArray(value))return '['+value.map(stableStringify).join(',')+']';
+ if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+stableStringify(value[key])).join(',')+'}';
+ return JSON.stringify(value);
+}
 function mergeRaces(existing,incoming){
  if(!Array.isArray(existing)||!Array.isArray(incoming)) throw new Error('Les données à fusionner doivent être des listes.');
  const result=existing.slice(), ids=new Map();
@@ -103,7 +108,7 @@ function mergeRaces(existing,incoming){
   const key=String(r.id);
   if(ids.has(key)){
    const old=result[ids.get(key)];
-   if(JSON.stringify(old)===JSON.stringify(r)) duplicates++; else {conflicts++;conflictItems.push({reason:'same_id_different_data',id:key,existing:old,incoming:r});}
+   if(stableStringify(old)===stableStringify(r)) duplicates++; else {conflicts++;conflictItems.push({reason:'same_id_different_data',id:key,existing:old,incoming:r});}
    return;
   }
   ids.set(key,result.length);result.push(r);added++;
