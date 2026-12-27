@@ -93,6 +93,29 @@ test('une seconde lecture locale défaillante bloque toute écriture', () => {
   assert.equal(writes, 0);
 });
 
+
+test('une première sauvegarde non vérifiable retire les données partielles', () => {
+  const values = new Map();
+  let failVerification = true;
+  const storage = {
+    getItem(key) {
+      if (key === 'races' && failVerification && values.has(key)) {
+        failVerification = false;
+        throw new Error('lecture de vérification interrompue');
+      }
+      return values.has(key) ? values.get(key) : null;
+    },
+    setItem(key, value) { values.set(key, String(value)); },
+    removeItem(key) { values.delete(key); }
+  };
+  assert.throws(
+    () => Backup.writeStoredRaces(storage, 'races', 'snapshot', [race('first')]),
+    /Écriture non confirmée/
+  );
+  assert.equal(values.has('races'), false);
+  assert.equal(values.has('snapshot'), false);
+});
+
 test('la restauration refuse un stockage local illisible au lieu de le remplacer', () => {
   const storage = { getItem() { return '{invalide'; }, setItem() { throw new Error('ne doit pas écrire'); } };
   assert.throws(() => Backup.writeStoredRaces(storage, 'races', 'snapshot', [race('new')]), /endommagé/);
