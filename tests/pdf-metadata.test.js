@@ -193,3 +193,21 @@ test('ne traite pas une page sans en-têtes comme continuation si aucune table n
   assert.equal(result.rowCount, 0);
   assert.equal(result.pages[0].error.includes('En-têtes du tableau'), true);
 });
+
+
+test('rattache un fragment de nom sur la ligne suivante au cheval précédent sans créer un nouveau partant', () => {
+  const items = [
+    ...runnerTablePage([{ number: 1, name: 'CHEVAL', weight: '58' }]).items,
+    { str: 'UN', width: 10, transform: [1, 0, 0, 1, 40, 660] },
+    { str: '2', width: 8, transform: [1, 0, 0, 1, 20, 650] },
+    { str: 'CHEVAL DEUX', width: 40, transform: [1, 0, 0, 1, 40, 650] },
+    { str: 'JOCKEY', width: 30, transform: [1, 0, 0, 1, 90, 650] },
+    { str: 'ENTRAINEUR', width: 40, transform: [1, 0, 0, 1, 140, 650] },
+    { str: '1', width: 4, transform: [1, 0, 0, 1, 265, 650] },
+    { str: '59', width: 12, transform: [1, 0, 0, 1, 285, 650] }
+  ];
+  const result = PdfLayout.reconstructPage({ items });
+  assert.equal(result.rowCount, 2);
+  assert.match(result.text, /CHEVAL UN/);
+  assert.match(result.text, /CHEVAL DEUX/);
+});
