@@ -109,6 +109,10 @@ module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
   if (req.method !== "GET") { res.setHeader("Allow", "GET"); return res.status(405).json({ error: "Méthode non autorisée." }); }
+  if (process.env.TURF_CANALTURF_AUTOMATION_AUTHORIZED !== "true") {
+    res.setHeader("X-Turf-Source-Status", "permission-required");
+    return res.status(403).json({ error: "Import automatique Canalturf désactivé : autorisation écrite de collecte et de réutilisation non confirmée. Utilise un import manuel autorisé." });
+  }
   let target;
   try { target = validateUrl(req.query?.url); } catch (e) { return res.status(400).json({ error: e.message }); }
   const controller = new AbortController();
