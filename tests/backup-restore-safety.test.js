@@ -182,6 +182,17 @@ test('le parcours complet normalise puis fusionne sans écraser une course déj�
 });
 
 
+
+test('une sauvegarde invalide est rejetée avant tout appel au normaliseur', () => {
+  let normalizeCalls = 0;
+  const invalid = { app: 'Suivi Turf Turbo V4', backupSchema: 1, raceCount: 2, races: [race('only-one')] };
+  assert.throws(
+    () => Backup.normalizeImportedRaces(invalid, value => { normalizeCalls++; return value; }),
+    /nombre de courses annoncé/
+  );
+  assert.equal(normalizeCalls, 0);
+});
+
 test('la normalisation d’une sauvegarde ne modifie pas le fichier importé', () => {
   const original = race('immutable-import', {
     runners: [{ id: 'runner-immutable', number: 3, name: 'CHEVAL INTACT', jockey: 'JOCKEY', historicalPerformances: [{ date: '2026-10-01', placing: 2 }] }],
