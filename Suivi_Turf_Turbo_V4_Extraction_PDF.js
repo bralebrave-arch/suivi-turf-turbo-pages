@@ -46,7 +46,7 @@ function mergeRunnerFragments(lines,headerY){
  const ordered=[...lines].filter(line=>line.y<headerY-3).sort((a,b)=>b.y-a.y);
  const merged=[];
  let pending=[];
- const isNumberLine=line=>line.items.some(x=>x.x>=15&&x.x<35&&/^\\d{1,2}$/.test(x.str));
+ const isNumberLine=line=>line.items.some(x=>x.x>=15&&x.x<35&&/^\d{1,2}$/.test(x.str));
  const identityFragments=line=>line.items.filter(x=>x.x>=35&&x.x<244&&/[A-Za-zÀ-ÿ]{2,}/.test(x.str));
  for(const line of ordered){
   if(isNumberLine(line)){
