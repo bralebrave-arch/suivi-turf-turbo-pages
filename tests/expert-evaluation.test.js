@@ -73,3 +73,40 @@ test('les deux combinaisons sont évaluées séparément après l’arrivée off
   assert.equal(offensive.top7Hits,4);
   assert.equal(offensive.winnerFound,true);
 });
+
+
+test('le bilan cumulatif compare séparément les combinaisons équilibrée et offensive', () => {
+  const rows=[
+    {raceId:'r1',evaluatedAt:'2026-12-20T10:00:00Z',baselineResults:[
+      {id:'balanced5',name:'Équilibrée',top5Hits:3,top7Hits:5,winnerFound:false},
+      {id:'offensive5',name:'Offensive',top5Hits:2,top7Hits:4,winnerFound:true}
+    ]},
+    {raceId:'r2',evaluatedAt:'2026-12-21T10:00:00Z',baselineResults:[
+      {id:'balanced5',name:'Équilibrée',top5Hits:4,top7Hits:6,winnerFound:true},
+      {id:'offensive5',name:'Offensive',top5Hits:1,top7Hits:3,winnerFound:false}
+    ]}
+  ];
+  const result=Evaluation.summarizeBaselines(rows);
+  const balanced=result.find(x=>x.id==='balanced5');
+  const offensive=result.find(x=>x.id==='offensive5');
+  assert.equal(balanced.races,2);
+  assert.equal(balanced.top5Hits,7);
+  assert.equal(balanced.top7Hits,11);
+  assert.equal(balanced.winnersFound,1);
+  assert.equal(balanced.top5Rate,70);
+  assert.equal(offensive.races,2);
+  assert.equal(offensive.top5Hits,3);
+  assert.equal(offensive.winnersFound,1);
+  assert.equal(offensive.top5Rate,30);
+});
+
+test('le bilan cumulatif ne compte qu’une seule évaluation par course et retient la plus récente', () => {
+  const result=Evaluation.summarizeBaselines([
+    {raceId:'r1',evaluatedAt:'2026-12-20T10:00:00Z',baselineResults:[{id:'balanced5',top5Hits:1,top7Hits:2,winnerFound:false}]},
+    {raceId:'r1',evaluatedAt:'2026-12-20T11:00:00Z',baselineResults:[{id:'balanced5',top5Hits:4,top7Hits:6,winnerFound:true}]},
+    {raceId:'r2',evaluatedAt:'2026-12-21T10:00:00Z',baselineResults:[{id:'balanced5',top5Hits:3,top7Hits:5,winnerFound:false}]}
+  ]);
+  assert.equal(result[0].races,2);
+  assert.equal(result[0].top5Hits,7);
+  assert.equal(result[0].winnersFound,1);
+});
