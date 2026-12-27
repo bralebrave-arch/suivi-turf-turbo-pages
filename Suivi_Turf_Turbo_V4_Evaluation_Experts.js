@@ -25,6 +25,23 @@ function evaluate(prediction, arrival){
  const baselines=[['statisticalTop5','Classement statistique'],['selection5','Combinaison finale à 5'],['selection7','Combinaison finale à 7']].map(([key,name])=>{const picks=Array.isArray(prediction[key])?prediction[key]:[];const hits5=picks.filter(n=>first5.has(n)),hits7=picks.filter(n=>first7.has(n));return {id:key,name,picks:picks.slice(),top5Hits:hits5.length,top7Hits:hits7.length,top5Found:hits5,top7Found:hits7,winnerFound:picks.includes(winner),arrivalCoverage:picks.length?Math.round(hits7.length/Math.min(picks.length,7)*100):null};});
  return {version:'1.1',evaluatedAt:new Date().toISOString(),officialArrival:arrival.slice(),expertResults:reports,baselineResults:baselines,method:'Comparaison descriptive des sept perspectives, du classement statistique et des combinaisons finales. Aucun score n’est une probabilité.',learningEligible:reports.every(x=>Number.isFinite(x.arrivalCoverage))};
 }
+function generateCombinations(result){
+ if(!result||!Array.isArray(result.consensus)||!Array.isArray(result.reports))throw new Error('Classements des sept perspectives requis pour construire les deux combinaisons.');
+ const active=result.consensus.filter(x=>Number.isFinite(Number(x.number)));
+ const balanced=active.slice().sort((a,b)=>(b.score??-1)-(a.score??-1)).slice(0,5).map(x=>Number(x.number));
+ const roleIds=['optimiste','exterieur','contradicteur'];
+ const roleRanks=roleIds.map(id=>result.reports.find(r=>r.id===id)).filter(Boolean);
+ const offensiveOrder=active.map(x=>{
+  const ranks=roleRanks.map(r=>{const i=(r.ranking||[]).findIndex(y=>Number(y.number)===Number(x.number));return i<0?null:i+1;}).filter(Number.isFinite);
+  return {number:Number(x.number),score:x.score??0,rank:ranks.length?ranks.reduce((a,b)=>a+b,0)/ranks.length:999};
+ }).sort((a,b)=>a.rank-b.rank||b.score-a.score);
+ let offensive=offensiveOrder.slice(0,5).map(x=>x.number);
+ if(balanced.length===5&&offensive.length===5&&offensive.every(n=>balanced.includes(n))){
+  const alternative=offensiveOrder.find(x=>!balanced.includes(x.number));
+  if(alternative)offensive=[...offensive.slice(0,4),alternative.number];
+ }
+ return {balanced5:balanced,offensive5:offensive,method:'Équilibrée : consensus des sept perspectives. Offensive : classement croisé des perspectives Optimiste, Extérieur et Contradicteur, avec recherche d’un profil différent du consensus lorsque les données le permettent.',warning:'Deux sélections exploratoires, non probabilistes. Les cinq chevaux restent à vérifier selon les partants confirmés et les données disponibles.'};
+}
 function summarize(evaluations){
  const rows=Array.isArray(evaluations)?evaluations:[];
  const roles=new Map();
@@ -47,5 +64,5 @@ function summarize(evaluations){
   return {id:x.id,name:x.name,races:x.races,top5Hits:x.top5Hits,top7Hits:x.top7Hits,winnersFound:x.winnersFound,averageArrivalCoverage,weightAdjustment:x.races<5?1:Math.max(.85,Math.min(1.15,1+(averageArrivalCoverage-50)/500))};
  });
 }
-return {version:'1.0',evaluate,summarize};
+return {version:'1.1',evaluate,generateCombinations,summarize};
 });
