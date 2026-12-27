@@ -225,6 +225,8 @@ test('associe jockey et entraîneur aux colonnes identifiées par leurs en-tête
     { str: 'CHEVAL ALPHA', width: 45, transform: [1, 0, 0, 1, 40, 680] },
     { str: 'JOCKEY ALPHA', width: 48, transform: [1, 0, 0, 1, 110, 680] },
     { str: 'ENTRAINEUR ALPHA', width: 58, transform: [1, 0, 0, 1, 180, 680] },
+    { str: '1', width: 4, transform: [1, 0, 0, 1, 265, 680] },
+    { str: '58', width: 12, transform: [1, 0, 0, 1, 300, 680] },
     { str: '2', width: 8, transform: [1, 0, 0, 1, 20, 660] },
     { str: 'CHEVAL BETA', width: 42, transform: [1, 0, 0, 1, 40, 660] },
     { str: 'JOCKEY BETA', width: 42, transform: [1, 0, 0, 1, 110, 660] },
