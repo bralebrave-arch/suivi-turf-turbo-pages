@@ -40,6 +40,24 @@ function validateRunnerRows(rows){
  if(rejected.length)warnings.push(rejected.length+' ligne(s) rejetée(s) : numéro, nom ou poids incomplet/incohérent.');
  return {accepted,rejected,duplicateNumbers,warnings};
 }
+// Rattache prudemment les fragments d'une ligne immédiatement précédente au partant
+// courant lorsque le PDF a séparé le nom, le jockey ou l'entraîneur sur plusieurs lignes.
+function mergeRunnerFragments(lines,headerY){
+ const ordered=[...lines].sort((a,b)=>b.y-a.y);
+ const merged=[];
+ const isNumberLine=line=>line.items.some(x=>x.x>=15&&x.x<35&&/^\\d{1,2}$/.test(x.str));
+ const hasRunnerIdentity=line=>line.items.some(x=>x.x>=35&&x.x<86&&/[A-Za-zÀ-ÿ]{2,}/.test(x.str));
+ for(const line of ordered){
+  if(line.y>=headerY-3||isNumberLine(line)||!hasRunnerIdentity(line)){merged.push(line);continue;}
+  const next=merged[merged.length-1];
+  if(!next||!isNumberLine(next)||Math.abs(next.y-line.y)>24){merged.push(line);continue;}
+  const fragmentItems=line.items.filter(x=>x.x>=35&&x.x<244);
+  if(!fragmentItems.length){merged.push(line);continue;}
+  next.items.push(...fragmentItems);
+  next.items.sort((a,b)=>a.x-b.x);
+ }
+ return merged;
+}
 function reconstructPage(textContent,options={}){
  const items=textContent?.items||textContent||[];
  const lines=groupLines(items,Number.isFinite(options.lineTolerance)?options.lineTolerance:3.5).map(line=>({...line,items:[...line.items].sort((a,b)=>a.x-b.x)}));
@@ -65,7 +83,7 @@ function reconstructPage(textContent,options={}){
  const boundaries=[34,86,132,184,244,260,280,310,335,365,386,430];
  const headers=['numero','cheval','jockey','entraineur','proprietaire','sexe_age','corde','poids','perf','gains','parisTurfOdds','tierceMagazineOdds'];
  const rows=[];
- const dataLines=lines.filter(l=>l.y<headerY-3);
+ const dataLines=mergeRunnerFragments(lines.filter(l=>l.y<headerY-3),headerY);
  for(const line of dataLines){
   const main=line.items.filter(x=>x.x<410);
   const first=main.find(x=>x.x>=15&&x.x<35&&/^\d{1,2}$/.test(x.str));
