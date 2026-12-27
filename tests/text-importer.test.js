@@ -59,9 +59,9 @@ test('refuse une ligne dont le nombre de cellules diffère des en-têtes', () =>
   assert.throws(() => TextImporter.parseTable(input), /colonnes au lieu de/);
 });
 
-test('refuse les en-têtes dupliqués après normalisation des accents', () => {
+test('refuse les en-têtes dupliqués après normalisation des accents et de la casse', () => {
   const input = [
-    'N°;CHEVAUX;Cheval',
+    'N°;CHEVAUX;Chevaux',
     '1;CHEVAL UN;CHEVAL UN'
   ].join('\n');
   assert.throws(() => TextImporter.parseTable(input), /colonnes en double/);
