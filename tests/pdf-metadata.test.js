@@ -157,3 +157,39 @@ test('agrège les partants de plusieurs pages avec en-têtes répétés', () => 
   assert.match(result.text, /CHEVAL UN/);
   assert.match(result.text, /CHEVAL DEUX/);
 });
+
+
+function runnerContinuationPage(runners) {
+  const items = [];
+  for (const runner of runners) {
+    const y = 680 - runner.number * 10;
+    items.push(
+      { str: String(runner.number), width: 8, transform: [1, 0, 0, 1, 20, y] },
+      { str: runner.name, width: 35, transform: [1, 0, 0, 1, 40, y] },
+      { str: 'JOCKEY', width: 30, transform: [1, 0, 0, 1, 90, y] },
+      { str: 'ENTRAINEUR', width: 40, transform: [1, 0, 0, 1, 140, y] },
+      { str: '1', width: 4, transform: [1, 0, 0, 1, 265, y] },
+      { str: String(runner.weight), width: 12, transform: [1, 0, 0, 1, 285, y] }
+    );
+  }
+  return { items };
+}
+
+test('agrège une page de continuation sans répéter les en-têtes après une page reconnue', () => {
+  const result = PdfLayout.reconstructDocument([
+    runnerTablePage([{ number: 1, name: 'CHEVAL UN', weight: '58' }]),
+    runnerContinuationPage([{ number: 2, name: 'CHEVAL DEUX', weight: '59' }])
+  ]);
+  assert.equal(result.rowCount, 2);
+  assert.match(result.text, /CHEVAL UN/);
+  assert.match(result.text, /CHEVAL DEUX/);
+  assert.match(result.warnings.join(' '), /Page de continuation/);
+});
+
+test('ne traite pas une page sans en-têtes comme continuation si aucune table n’a été reconnue', () => {
+  const result = PdfLayout.reconstructDocument([
+    runnerContinuationPage([{ number: 1, name: 'CHEVAL UN', weight: '58' }])
+  ]);
+  assert.equal(result.rowCount, 0);
+  assert.equal(result.pages[0].error.includes('En-têtes du tableau'), true);
+});
