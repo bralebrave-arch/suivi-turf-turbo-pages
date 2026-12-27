@@ -99,6 +99,26 @@ test('la restauration refuse un stockage local illisible au lieu de le remplacer
 });
 
 
+
+test('une seconde lecture du stockage en erreur bloque toute écriture', () => {
+  let reads = 0;
+  let writes = 0;
+  const storage = {
+    getItem() {
+      reads++;
+      if (reads === 2) throw new Error('lecture interrompue');
+      return JSON.stringify([race('existing')]);
+    },
+    setItem() { writes++; },
+    removeItem() { writes++; }
+  };
+  assert.throws(
+    () => Backup.writeStoredRaces(storage, 'races', 'snapshot', [race('replacement')]),
+    /Seconde lecture du stockage impossible/
+  );
+  assert.equal(writes, 0);
+});
+
 test('le parcours complet normalise puis fusionne sans écraser une course déjà enregistrée', () => {
   const alreadySaved = race('already-saved', {
     runners: [{ id: 'saved-runner', number: 8, name: 'CHEVAL À CONSERVER', historicalPerformances: [{ date: '2026-09-01', placing: 1 }] }],
