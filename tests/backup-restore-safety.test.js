@@ -252,3 +252,24 @@ test('l’import normalisé restitue chevaux, performances, pronostics, arrivée
   assert.deepEqual(restored.predictionHistory, original.predictionHistory);
   assert.deepEqual(restored.evaluationHistory, original.evaluationHistory);
 });
+
+
+test('la restauration conserve la source et la fraîcheur de collecte de la course', () => {
+  const collectedAt = '2026-12-27T07:30:00.000Z';
+  const original = race('restore-source-metadata', {
+    source: 'PMU',
+    sourceUrl: 'https://www.pmu.fr/course/test',
+    collectedAt,
+    collectionStatus: 'partial',
+    localTime: '14:25',
+    runners: [{ id: 'runner-source', number: 4, name: 'CHEVAL SOURCE' }]
+  });
+  const backup = Backup.buildBackup([original]);
+  const restored = Backup.normalizeImportedRaces(backup, Core.normalizeRace)[0];
+  assert.equal(restored.source, 'PMU');
+  assert.equal(restored.sourceUrl, original.sourceUrl);
+  assert.equal(restored.collectedAt, collectedAt);
+  assert.equal(restored.collectionStatus, 'partial');
+  assert.equal(restored.localTime, '14:25');
+  assert.equal(Core.assessFreshness(restored).status, 'fresh');
+});
