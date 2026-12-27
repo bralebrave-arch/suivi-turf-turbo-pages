@@ -31,16 +31,31 @@ test('le validateur refuse un format inconnu, un compte incohérent et les cours
   assert.equal(Backup.validateBackup({ app: 'Suivi Turf Turbo V4', backupSchema: 1, races: [{ id: 'r1' }] }).valid, false);
 });
 
-test('la fusion ajoute les nouvelles courses, ignore les doublons identiques et isole les conflits', () => {
-  const existing = [race('race-1')];
-  const incoming = [race('race-1'), race('race-2'), race('race-1', { raceName: 'Données divergentes' })];
+test('la fusion préserve intégralement les courses existantes et isole les conflits', () => {
+  const existingRace = race('race-1', {
+    runners: [{ id: 'runner-1', number: 1, name: 'CHEVAL EXISTANT', historicalPerformances: [{ date: '2026-10-01', placing: 2 }] }],
+    expertPredictions: [{ selection5: [1, 2, 3, 4, 5] }],
+    officialArrival: [2, 1, 3],
+    learning: { experts: { Conseil: { evaluatedRaces: 5 } } }
+  });
+  const existing = [existingRace];
+  const incoming = [
+    JSON.parse(JSON.stringify(existingRace)),
+    race('race-2'),
+    race('race-1', { raceName: 'Données divergentes', runners: [{ id: 'runner-x', number: 9, name: 'AUTRE CHEVAL' }] })
+  ];
   const merged = Backup.mergeRaces(existing, incoming);
   assert.equal(merged.added, 1);
   assert.equal(merged.duplicates, 1);
   assert.equal(merged.conflicts, 1);
   assert.equal(merged.races.length, 2);
-  assert.equal(merged.races[0].raceName, 'Prix test');
+  assert.deepEqual(merged.races[0], existingRace);
+  assert.equal(merged.races[0].runners[0].name, 'CHEVAL EXISTANT');
+  assert.deepEqual(merged.races[0].expertPredictions, [{ selection5: [1, 2, 3, 4, 5] }]);
+  assert.deepEqual(merged.races[0].officialArrival, [2, 1, 3]);
+  assert.deepEqual(merged.races[0].learning, { experts: { Conseil: { evaluatedRaces: 5 } } });
   assert.equal(merged.conflictItems[0].reason, 'same_id_different_data');
+  assert.equal(merged.conflictItems[0].incoming.raceName, 'Données divergentes');
 });
 
 test('un enregistrement crée une copie de sécurité et une écriture échouée restaure les données précédentes', () => {
