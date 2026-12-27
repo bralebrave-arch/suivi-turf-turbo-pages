@@ -34,7 +34,7 @@ Aucune extraction derrière authentification, paywall, CAPTCHA, protection techn
 | PMU | programme, partants, cotes, résultats | À vérifier par documentation officielle | À vérifier | Non approuvée à ce stade |
 | LeTROT | partants, performances, résultats trot | À vérifier par documentation officielle | À vérifier | Non approuvée à ce stade |
 | France Galop | partants, performances, résultats galop | À vérifier par documentation officielle | À vérifier | Non approuvée à ce stade |
-| Canalturf | programme et pronostics affichés publiquement | Import existant à contrôler selon les conditions du site | À vérifier | Import manuel/URL uniquement tant que non validé |
+| Canalturf | programme et pronostics affichés publiquement | Conditions du site à vérifier et autorisation écrite à obtenir | Non confirmée | Connecteur serveur verrouillé par défaut ; import manuel uniquement |
 
 ## Références officielles consultées\n\n- PMU, [Informations légales et règlements](https://www.pmu.fr/turf/informations-legales/) ; règlement PMU consulté contenant des restrictions d'exploitation des informations de compte (document daté de 2021, donc à revalider).\n- LeTROT, [CGU Infonet (PDF)](https://pro.letrot.com/infonet-web/resource/cgu-infonet-20170918.pdf) (document daté de 2017, donc à revalider).\n- France Galop, [CGU du site](https://www.france-galop.com/fr/conditions-generales-dutilisation-du-site-web-de-france-galop), [informations officielles disponibles](https://www.france-galop.com/fr/comprendre-les-courses/sinformer) et [calendrier gratuit](https://www.france-galop.com/fr/calendriers) limité à la synchronisation d'un calendrier personnel.\n- Canalturf, [CGU et mentions légales](https://www.canalturf.com/cgv.php).\n\n**Décision technique à ce jour : aucun de ces quatre sites ne doit être utilisé comme source de collecte automatisée dans l'application sans autorisation/licence explicite.** Le fait qu'une page soit publique ou qu'un calendrier soit gratuit ne vaut pas autorisation de réutilisation des bases.\n\n## Architecture cible
 
@@ -69,3 +69,8 @@ Aucune extraction derrière authentification, paywall, CAPTCHA, protection techn
 ## Limites de cet audit
 
 Ce document est un cadrage technique, pas une preuve que les sources citées autorisent l'extraction automatisée. Aucun accès/API ni droit de réutilisation n'est déclaré acquis sans vérification officielle complémentaire.
+
+
+## Verrou technique Canalturf
+
+Le point d'entrée serveur `api/canalturf.js` répond désormais `403 permission-required` par défaut. Il ne lance aucune requête externe tant que la variable d'environnement `TURF_CANALTURF_AUTOMATION_AUTHORIZED` n'est pas explicitement définie à `true`. Cette variable ne doit être activée qu'après obtention et vérification d'une autorisation écrite couvrant la collecte automatisée et la réutilisation des données. Elle n'est pas configurée par le code et ne doit pas être ajoutée aux environnements de déploiement en l'absence de cette autorisation. L'import manuel reste disponible sous réserve des conditions applicables.
