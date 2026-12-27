@@ -109,7 +109,8 @@
       startType: field(input.startType ?? null, input.provenance?.startType),
       source: asText(input.source) || null,
       sourceUrl: safeUrl(input.sourceUrl),
-      collectedAt: input.collectedAt && !Number.isNaN(Date.parse(input.collectedAt)) ? new Date(input.collectedAt).toISOString() : nowIso(),
+      collectedAt: input.collectedAt && !Number.isNaN(Date.parse(input.collectedAt)) ? new Date(input.collectedAt).toISOString() : null,
+      importedAt: input.importedAt && !Number.isNaN(Date.parse(input.importedAt)) ? new Date(input.importedAt).toISOString() : null,
       collectionStatus: ['complete', 'partial', 'manual', 'failed'].includes(input.collectionStatus) ? input.collectionStatus : 'manual',
       runners
     };
