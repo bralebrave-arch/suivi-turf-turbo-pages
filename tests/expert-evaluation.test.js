@@ -91,3 +91,21 @@ test('ignore les numéros invalides et les doublons avant la génération', () =
   assert.equal(result.offensive5.length,5);
   assert.equal(new Set(result.offensive5).size,5);
 });
+
+
+test('refuse de générer les combinaisons si moins de cinq partants distincts sont disponibles', () => {
+  const fixture=comboFixture();
+  fixture.consensus=fixture.consensus.slice(0,4);
+  assert.throws(()=>Evaluation.generateCombinations(fixture),/Au moins cinq partants confirmés/);
+});
+
+test('ignore les numéros invalides et les doublons avant la génération', () => {
+  const fixture=comboFixture();
+  fixture.consensus.push({number:0,score:1000},{number:1,score:999});
+  const result=Evaluation.generateCombinations(fixture);
+  assert.equal(result.balanced5.length,5);
+  assert.equal(new Set(result.balanced5).size,5);
+  assert.ok(result.balanced5.every(n=>Number.isSafeInteger(n)&&n>0));
+  assert.equal(result.offensive5.length,5);
+  assert.equal(new Set(result.offensive5).size,5);
+});
