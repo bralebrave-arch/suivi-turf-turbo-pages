@@ -64,3 +64,21 @@ test('les résultats restent bornés à 0,85 et 1,15', () => {
   assert.equal(Evaluation.summarize(make(0))[0].weightAdjustment, 0.9);
   assert.equal(Evaluation.summarize(make(100))[0].weightAdjustment, 1.1);
 });
+
+test('deux courses différentes le même jour restent deux courses distinctes', () => {
+  const result = Evaluation.summarize([
+    row('race-a', '2026-12-27T10:00:00Z', [expert('conseil', 40)], { raceName: 'Prix A', raceDate: '2026-12-27' }),
+    row('race-b', '2026-12-27T11:00:00Z', [expert('conseil', 80)], { raceName: 'Prix B', raceDate: '2026-12-27' })
+  ])[0];
+  assert.equal(result.races, 2);
+  assert.equal(result.averageArrivalCoverage, 60);
+});
+
+test('les anciennes courses sans identifiant sont séparées par nom et date', () => {
+  const result = Evaluation.summarize([
+    row(undefined, '2026-12-27T10:00:00Z', [expert('conseil', 40)], { raceName: 'Prix A', raceDate: '2026-12-27' }),
+    row(undefined, '2026-12-27T11:00:00Z', [expert('conseil', 80)], { raceName: 'Prix B', raceDate: '2026-12-27' })
+  ])[0];
+  assert.equal(result.races, 2);
+  assert.equal(result.averageArrivalCoverage, 60);
+});
