@@ -235,7 +235,7 @@ test('associe jockey et entraîneur aux colonnes identifiées par leurs en-tête
     { str: '59', width: 12, transform: [1, 0, 0, 1, 300, 660] }
   ];
   const result = PdfLayout.reconstructPage({ items });
-  const rows = result.text.split('\\n').filter(Boolean).slice(1);
+  const rows = result.text.split('\n').filter(Boolean).slice(1);
   assert.equal(result.rowCount, 2);
   assert.match(rows[0], /CHEVAL ALPHA/);
   assert.match(rows[0], /JOCKEY ALPHA/);
