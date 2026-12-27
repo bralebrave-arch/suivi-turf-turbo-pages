@@ -64,5 +64,22 @@ function summarize(evaluations){
   return {id:x.id,name:x.name,races:x.races,top5Hits:x.top5Hits,top7Hits:x.top7Hits,winnersFound:x.winnersFound,averageArrivalCoverage,weightAdjustment:x.races<5?1:Math.max(.85,Math.min(1.15,1+(averageArrivalCoverage-50)/500))};
  });
 }
-return {version:'1.1',evaluate,generateCombinations,summarize};
+
+function summarizeBaselines(rows){
+ const latest=new Map();
+ (Array.isArray(rows)?rows:[]).forEach((e,index)=>{
+  const key=String(e.raceId||e.raceKey||((e.raceName||'course-inconnue')+'|'+(e.raceDate||e.predictionId||('evaluation-'+index))));
+  const stamp=Date.parse(e.evaluatedAt||'')||index;
+  const previous=latest.get(key);
+  if(!previous||stamp>=previous.stamp)latest.set(key,{stamp,e});
+ });
+ const totals=new Map();
+ [...latest.values()].forEach(({e})=>(Array.isArray(e.baselineResults)?e.baselineResults:[]).forEach(r=>{
+  if(!r||!['balanced5','offensive5','statisticalTop5','selection5','selection7'].includes(r.id))return;
+  const x=totals.get(r.id)||{id:r.id,name:r.name||r.id,races:0,top5Hits:0,top7Hits:0,winnersFound:0};
+  x.races++;x.top5Hits+=Number(r.top5Hits)||0;x.top7Hits+=Number(r.top7Hits)||0;x.winnersFound+=r.winnerFound?1:0;totals.set(r.id,x);
+ }));
+ return [...totals.values()].map(x=>({...x,top5Rate:x.races?Math.round(x.top5Hits/(5*x.races)*1000)/10:0,top7Rate:x.races?Math.round(x.top7Hits/(7*x.races)*1000)/10:0}));
+}
+return {version:'1.2',evaluate,generateCombinations,summarize,summarizeBaselines};
 });
