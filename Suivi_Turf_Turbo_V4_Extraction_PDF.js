@@ -92,6 +92,23 @@ function reconstructPage(textContent,options={}){
  // de x≈410 et ne doivent jamais être pris pour des chevaux.
  const boundaries=[34,86,132,184,244,260,280,310,335,365,386,430];
  const headers=['numero','cheval','jockey','entraineur','proprietaire','sexe_age','corde','poids','perf','gains','parisTurfOdds','tierceMagazineOdds'];
+ // Lorsque les libellés sont lisibles, les positions réelles des en-têtes
+ // ajustent les limites des colonnes afin d'éviter les décalages de jockey/entraîneur.
+ const headerAnchors={};
+ const headerTerms={1:['chevaux','cheval'],2:['jockey','driver'],3:['entraineur','entraineurs'],4:['proprietaire'],5:['sexe','age'],6:['corde'],7:['poids'],8:['perf','musique'],9:['gains']};
+ for(const [column,terms] of Object.entries(headerTerms)){
+  const found=lines.flatMap(l=>Math.abs(l.y-headerY)<=9?l.items:[]).find(x=>terms.includes(normalize(x.str)));
+  if(found)headerAnchors[Number(column)]=found.x;
+ }
+ const adaptiveBoundaries=[...boundaries];
+ const anchorIndexes=Object.keys(headerAnchors).map(Number).sort((a,b)=>a-b);
+ for(let i=0;i<anchorIndexes.length-1;i++){
+  const left=anchorIndexes[i],right=anchorIndexes[i+1];
+  if(right===left+1){
+   const midpoint=(headerAnchors[left]+headerAnchors[right])/2;
+   if(Number.isFinite(midpoint)&&midpoint>0)adaptiveBoundaries[left]=midpoint;
+  }
+ }
  const rows=[];
  const dataLines=mergeRunnerFragments(lines.filter(l=>l.y<headerY-3),headerY);
  for(const line of dataLines){
@@ -103,7 +120,7 @@ function reconstructPage(textContent,options={}){
   const cells=Array(headers.length).fill('');
   for(const item of main){
    if(item===first){cells[0]=String(number);continue;}
-   const col=boundaries.findIndex(edge=>item.x<edge);
+   const col=adaptiveBoundaries.findIndex(edge=>item.x<edge);
    if(col>=0)cells[col]=clean(cells[col]+' '+item.str);
   }
   const name=clean(cells[1]);
