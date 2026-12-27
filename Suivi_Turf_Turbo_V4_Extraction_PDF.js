@@ -54,7 +54,12 @@ function reconstructPage(textContent,options={}){
   const has=(part)=>words.some(w=>w.includes(part));
   if(has('jockey')&&has('entraineur')&&has('poids')&&has('corde')&&has('perf')){headerIndex=i;headerY=lines[i].y;break;}
  }
- if(headerIndex<0)throw new Error('En-têtes du tableau des partants non reconnus sur cette page. Le PDF contient du texte, mais sa structure de colonnes n’a pas été identifiée.');
+ // Les pages de continuation d'un même PDF omettent souvent les en-têtes.
+ // On ne les traite comme telles que si reconstructDocument a déjà identifié
+ // le tableau sur une page précédente du même document.
+ const headerless=headerIndex<0&&options.allowHeaderless===true;
+ if(headerIndex<0&&!headerless)throw new Error('En-têtes du tableau des partants non reconnus sur cette page. Le PDF contient du texte, mais sa structure de colonnes n’a pas été identifiée.');
+ if(headerless)headerY=Infinity;
  // Colonnes du tableau principal LONAB : les pronostics des médias commencent à droite
  // de x≈410 et ne doivent jamais être pris pour des chevaux.
  const boundaries=[34,86,132,184,244,260,280,310,335,365,386,430];
@@ -93,7 +98,20 @@ function reconstructPage(textContent,options={}){
 function reconstructDocument(pages){
  if(!Array.isArray(pages)||!pages.length)throw new Error('Aucune page PDF à analyser.');
  const results=[];
- for(let i=0;i<pages.length;i++){try{results.push(reconstructPage(pages[i],{pageNumber:i+1}));}catch(error){results.push({pageNumber:i+1,error:error.message,text:'',rowCount:0,headers:[],warnings:[]});}}
+ let tableIdentified=false;
+ for(let i=0;i<pages.length;i++){
+  try{
+   let result;
+   try{result=reconstructPage(pages[i],{pageNumber:i+1});tableIdentified=true;}
+   catch(error){
+    if(tableIdentified&&/En-têtes du tableau des partants non reconnus/.test(error.message)){
+     result=reconstructPage(pages[i],{pageNumber:i+1,allowHeaderless:true});
+     result.warnings.unshift('Page de continuation : en-têtes absents, colonnes interprétées selon le tableau identifié sur une page précédente. Vérification visuelle recommandée.');
+    }else throw error;
+   }
+   results.push(result);
+  }catch(error){results.push({pageNumber:i+1,error:error.message,text:'',rowCount:0,headers:[],warnings:[]});}
+ }
  const usable=results.filter(x=>x.text),errors=results.filter(x=>x.error&&!/En-têtes du tableau des partants non reconnus/.test(x.error)).map(x=>({pageNumber:x.pageNumber,message:x.error}));
  let combined='',rowCount=0,canonical=null;
  for(const page of usable){
