@@ -27,7 +27,8 @@ function evaluate(prediction, arrival){
 }
 function generateCombinations(result){
  if(!result||!Array.isArray(result.consensus)||!Array.isArray(result.reports))throw new Error('Classements des sept perspectives requis pour construire les deux combinaisons.');
- const active=result.consensus.filter(x=>Number.isSafeInteger(Number(x.number))&&Number(x.number)>0).filter((x,i,a)=>a.findIndex(y=>Number(y.number)===Number(x.number))===i);\n if(active.length<5)throw new Error('Au moins cinq partants confirmés et distincts sont nécessaires pour générer les deux combinaisons.');
+ const active=result.consensus.filter(x=>Number.isSafeInteger(Number(x.number))&&Number(x.number)>0).filter((x,i,a)=>a.findIndex(y=>Number(y.number)===Number(x.number))===i);
+ if(active.length<5)throw new Error('Au moins cinq partants confirmés et distincts sont nécessaires pour générer les deux combinaisons.');
  const balanced=active.slice().sort((a,b)=>(b.score??-1)-(a.score??-1)).slice(0,5).map(x=>Number(x.number));
  const roleIds=['optimiste','exterieur','contradicteur'];
  const roleRanks=roleIds.map(id=>result.reports.find(r=>r.id===id)).filter(Boolean);
