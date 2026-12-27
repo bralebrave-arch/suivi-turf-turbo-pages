@@ -86,7 +86,7 @@ function reconstructPage(textContent,options={}){
  rows.sort((a,b)=>a.number-b.number);
  const checked=validateRunnerRows(rows.map(r=>({number:r.number,name:r.cells[1],weight:r.cells[7],sourceRow:r})));
  const valid=checked.accepted.map(r=>r.sourceRow);
- if(valid.length<5)throw new Error('Le tableau a été repéré, mais seulement '+valid.length+' ligne(s) de partants sur au moins cinq ont passé les contrôles numéro/nom/poids. '+checked.warnings.join(' '));
+ if(!valid.length)throw new Error('Le tableau a été repéré, mais aucune ligne de partant n’a passé les contrôles numéro/nom/poids. '+checked.warnings.join(' '));
  const output=[headers.join('\t'),...valid.map(r=>r.cells.join('\t'))];
  return {text:output.join('\n'),headers,rowCount:valid.length,ignoredLineCount:Math.max(0,dataLines.length-valid.length),rejectedRows:checked.rejected,warnings:['Tableau des partants extrait depuis les positions réelles du texte PDF. Les cotes Paris Turf et Tiercé Magazine sont conservées séparément des cotes PMU.','Les statuts non indiqués restent à confirmer ; les données restent à vérifier avant intégration.',...checked.warnings]};
 }

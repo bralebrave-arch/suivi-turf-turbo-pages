@@ -118,3 +118,42 @@ test('conserve les fragments successifs d’une cellule dans l’ordre de lectur
     .map(item => item.str).join(' ').trim();
   assert.equal(jockey, 'M. BARZALONA');
 });
+
+
+function runnerTablePage(runners) {
+  const items = [
+    ['CHEVAUX', 40], ['JOCKEY', 90], ['ENTRAINEUR', 140],
+    ['CORDE', 265], ['POIDS', 285], ['PERF', 315]
+  ].map(([str, x]) => ({ str, width: str.length * 4, transform: [1, 0, 0, 1, x, 700] }));
+  for (const runner of runners) {
+    items.push(
+      { str: String(runner.number), width: 8, transform: [1, 0, 0, 1, 20, 680 - runner.number * 10] },
+      { str: runner.name, width: 35, transform: [1, 0, 0, 1, 40, 680 - runner.number * 10] },
+      { str: 'JOCKEY', width: 30, transform: [1, 0, 0, 1, 90, 680 - runner.number * 10] },
+      { str: 'ENTRAINEUR', width: 40, transform: [1, 0, 0, 1, 140, 680 - runner.number * 10] },
+      { str: '1', width: 4, transform: [1, 0, 0, 1, 265, 680 - runner.number * 10] },
+      { str: String(runner.weight), width: 12, transform: [1, 0, 0, 1, 285, 680 - runner.number * 10] }
+    );
+  }
+  return { items };
+}
+
+test('accepte un tableau PDF de moins de cinq chevaux valides', () => {
+  const result = PdfLayout.reconstructPage(runnerTablePage([
+    { number: 1, name: 'CHEVAL UN', weight: '58' },
+    { number: 2, name: 'CHEVAL DEUX', weight: '59' },
+    { number: 3, name: 'CHEVAL TROIS', weight: '60' }
+  ]));
+  assert.equal(result.rowCount, 3);
+  assert.match(result.text, /CHEVAL TROIS/);
+});
+
+test('agrège les partants de plusieurs pages avec en-têtes répétés', () => {
+  const result = PdfLayout.reconstructDocument([
+    runnerTablePage([{ number: 1, name: 'CHEVAL UN', weight: '58' }]),
+    runnerTablePage([{ number: 2, name: 'CHEVAL DEUX', weight: '59' }])
+  ]);
+  assert.equal(result.rowCount, 2);
+  assert.match(result.text, /CHEVAL UN/);
+  assert.match(result.text, /CHEVAL DEUX/);
+});
