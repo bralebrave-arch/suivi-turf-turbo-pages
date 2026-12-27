@@ -48,7 +48,38 @@ function addHistory(){const date=$('histDate').value,discipline=$('histDisciplin
 $('addHistory').addEventListener('click',addHistory);$('cancelHistoryEdit').addEventListener('click',()=>{resetHistoryEditor();show('Modification annulée.','');});
 $('newRace').addEventListener('click',startRace);$('clear').addEventListener('click',()=>{stagedHistory=[];selectedHistoryRunnerIndex=null;resetHistoryEditor();renderHistoryDraft();document.querySelectorAll('input:not([type=file])').forEach(x=>x.value='');$('discipline').value='';current=null;try{localStorage.removeItem(DRAFT_KEY);}catch(err){show('Formulaire effacé, mais suppression du brouillon impossible : '+err.message,'warn');}renderHorses();show('Formulaire et brouillon effacés. Les courses déjà enregistrées sont conservées.');});renderHistoryDraft();$('check').addEventListener('click',runCheck);
 function clearTextImportPreview(){pendingTextImport=null;$('textImportPreview').classList.add('hidden');$('textImportSummary').textContent='Aucun aperçu disponible.';$('textImportRows').textContent='';}
-function renderTextImportPreview(result){pendingTextImport=result;$('textImportPreview').classList.remove('hidden');const race=result.race,rows=race.runners||[];$('textImportSummary').textContent=`${rows.length} cheval(aux) détecté(s) · source : ${race.source||'non précisée'} · date : ${race.date||'à préciser'} · hippodrome : ${race.track||'à préciser'}. Les statuts non fournis restent à confirmer.`;const preview=rows.slice(0,30).map(r=>`<div class="metric"><span><strong>N° ${escapeHtml(r.number)} — ${escapeHtml(r.name)}</strong><br><span class="small">Jockey/driver : ${escapeHtml(r.jockey?.value||r.jockey||'—')} · Entraîneur : ${escapeHtml(r.trainer?.value||r.trainer||'—')} · Corde : ${r.draw??'—'} · Poids : ${r.weightKg??'—'} kg · PMU officiel : ${r.pmuOdds??'—'} · Cote historique : ${r.odds??'—'} · Paris Turf : ${escapeHtml(r.parisTurfOdds||'—')} · Tiercé Magazine : ${escapeHtml(r.tierceMagazineOdds||'—')} · Forme : ${escapeHtml((r.recentForm||[]).join(' ')||'—')} · Statut : ${escapeHtml(r.status==='runner'?'Partant':r.status==='non_runner'?'Non-partant':'À confirmer')}</span></span></div>`).join('');$('textImportRows').innerHTML=preview+(rows.length>30?`<p class="small">Aperçu limité aux 30 premières lignes sur ${rows.length}.</p>`:'');$('textImportPreview').scrollIntoView({behavior:'smooth',block:'nearest'});}
+function renderTextImportPreview(result){
+ pendingTextImport=result;
+ $('textImportPreview').classList.remove('hidden');
+ const race=result.race,rows=race.runners||[];
+ const missing=row=>[
+  !Number.isFinite(Number(row.number))||Number(row.number)<=0?'numéro':'',
+  !String(row.name||'').trim()?'nom':'',
+  !(row.jockey?.value||row.jockey)?'jockey':'',
+  !(row.trainer?.value||row.trainer)?'entraîneur':'',
+  row.weightKg==null||row.weightKg===''?'poids':''
+ ].filter(Boolean);
+ const incomplete=rows.filter(row=>missing(row).length);
+ const invalid=rows.filter(row=>!Number.isFinite(Number(row.number))||Number(row.number)<=0||!String(row.name||'').trim());
+ const duplicates=rows.filter((row,index)=>rows.findIndex(other=>Number(other.number)===Number(row.number))!==index&&Number(row.number)>0);
+ const metadataMissing=[!race.date?'date':'',!race.raceName?'nom de course':'',!race.track?'hippodrome':''].filter(Boolean);
+ $('textImportSummary').textContent=rows.length+' cheval(aux) détecté(s) · '+incomplete.length+' ligne(s) incomplète(s) · '+invalid.length+' ligne(s) sans numéro ou nom fiable · '+duplicates.length+' doublon(s) de numéro · Source : '+(race.source||'non précisée')+' · Date : '+(race.date||'à préciser')+' · Hippodrome : '+(race.track||'à préciser')+'.';
+ const alerts=[];
+ if(invalid.length)alerts.push(invalid.length+' ligne(s) à corriger : numéro ou nom manquant.');
+ if(duplicates.length)alerts.push(duplicates.length+' numéro(s) répété(s) : vérifie les doublons.');
+ if(metadataMissing.length)alerts.push('Métadonnées à compléter : '+metadataMissing.join(', ')+'.');
+ if(incomplete.length)alerts.push(incomplete.length+' cheval(aux) avec des champs incomplets. Les champs absents ne seront pas inventés.');
+ const alertHtml=alerts.length?'<div class="metric"><strong>À vérifier avant confirmation</strong><p class="small">'+alerts.map(escapeHtml).join('<br>')+'</p></div>':'<div class="metric"><strong>Contrôle initial : aucun manque détecté.</strong><p class="small">Vérifie tout de même les informations sur le document original.</p></div>';
+ const horseHtml=rows.slice(0,30).map(r=>{
+  const gaps=missing(r);
+  const status=r.status==='runner'?'Partant':r.status==='non_runner'?'Non-partant':'À confirmer';
+  return '<div class="metric"><span><strong>N° '+escapeHtml(r.number??'—')+' — '+escapeHtml(r.name||'Nom manquant')+'</strong><br><span class="small">Jockey/driver : '+escapeHtml(r.jockey?.value||r.jockey||'—')+' · Entraîneur : '+escapeHtml(r.trainer?.value||r.trainer||'—')+' · Corde : '+(r.draw??'—')+' · Poids : '+(r.weightKg??'—')+' kg · PMU officiel : '+(r.pmuOdds??'—')+' · Paris Turf : '+escapeHtml(r.parisTurfOdds||'—')+' · Tiercé Magazine : '+escapeHtml(r.tierceMagazineOdds||'—')+' · Forme : '+escapeHtml((r.recentForm||[]).join(' ')||'—')+' · Statut : '+escapeHtml(status)+'</span><br><span class="small">'+(gaps.length?'Manque : '+escapeHtml(gaps.join(', ')):'Champs essentiels présents')+'</span></span></div>';
+ }).join('');
+ $('textImportRows').innerHTML=alertHtml+horseHtml+(rows.length>30?'<p class="small">Aperçu limité aux 30 premières lignes sur '+rows.length+'.</p>':'');
+ $('confirmTextImport').disabled=rows.length===0||invalid.length>0||duplicates.length>0;
+ $('confirmTextImport').textContent=invalid.length||duplicates.length?'Corriger les lignes signalées':'Confirmer l’import';
+ $('textImportPreview').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
 let pdfJsPromise=null;
 async function loadPdfJs(){
  if(pdfJsPromise)return pdfJsPromise;
