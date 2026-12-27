@@ -181,6 +181,24 @@ test('le parcours complet normalise puis fusionne sans écraser une course déj�
   assert.deepEqual(merged.races[1].learning, imported.learning);
 });
 
+
+test('la normalisation d’une sauvegarde ne modifie pas le fichier importé', () => {
+  const original = race('immutable-import', {
+    runners: [{ id: 'runner-immutable', number: 3, name: 'CHEVAL INTACT', jockey: 'JOCKEY', historicalPerformances: [{ date: '2026-10-01', placing: 2 }] }],
+    expertPredictions: [{ selection5: [3, 1, 2, 4, 5] }],
+    officialArrival: [3, 1, 2],
+    learning: { experts: { Conseil: { evaluatedRaces: 6 } } }
+  });
+  const payload = Backup.buildBackup([original]);
+  const before = JSON.stringify(payload);
+  const normalized = Backup.normalizeImportedRaces(payload, Core.normalizeRace);
+  normalized[0].runners[0].historicalPerformances[0].placing = 9;
+  normalized[0].expertPredictions[0].selection5[0] = 99;
+  assert.equal(JSON.stringify(payload), before);
+  assert.equal(payload.races[0].runners[0].historicalPerformances[0].placing, 2);
+  assert.equal(payload.races[0].expertPredictions[0].selection5[0], 3);
+});
+
 test('l’import normalisé restitue chevaux, performances, pronostics, arrivées et apprentissage', () => {
   const original = race('restore-roundtrip', {
     runners: [{
