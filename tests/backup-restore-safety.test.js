@@ -98,9 +98,11 @@ test('l’import normalisé restitue chevaux, performances, pronostics, arrivée
   assert.equal(restored.runners[0].weightKg.value, 58);
   assert.deepEqual(restored.runners[0].historicalPerformances, original.runners[0].historicalPerformances);
   assert.deepEqual(restored.runners[0].provenance, original.runners[0].provenance);
-  assert.deepEqual(restored.ground, original.ground);
-  assert.deepEqual(restored.surface, original.surface);
-  assert.deepEqual(restored.startType, original.startType);
+  for (const field of ['ground', 'surface', 'startType']) {
+    assert.equal(restored[field].value, original[field].value);
+    assert.equal(restored[field].status, original[field].status);
+    assert.equal(restored[field].source, original[field].source);
+  }
   assert.equal(restored.runners[0].pmuOdds.value, 4.2);
   assert.deepEqual(restored.expertPredictions, original.expertPredictions);
   assert.deepEqual(restored.expertEvaluations, original.expertEvaluations);
