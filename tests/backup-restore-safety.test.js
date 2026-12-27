@@ -318,3 +318,31 @@ test('un conflit de même identifiant ne remplace jamais les données de la cour
   assert.deepEqual(merged.races[0], saved);
   assert.equal(merged.conflictItems[0].reason, 'same_id_different_data');
 });
+
+
+test('la sauvegarde et la restauration conservent séparément les deux combinaisons de cinq chevaux', () => {
+  const original = race('combo-roundtrip', {
+    expertPredictions: [{
+      createdAt: '2026-12-27T10:00:00.000Z',
+      balanced5: [1, 2, 3, 4, 5],
+      offensive5: [6, 7, 8, 9, 10],
+      selection5: [1, 2, 3, 4, 5],
+      selection7: [1, 2, 3, 4, 5, 6, 7]
+    }],
+    expertEvaluations: [{
+      raceId: 'combo-roundtrip',
+      officialArrival: [6, 1, 2, 3, 4, 5, 7],
+      baselineResults: [
+        { id: 'balanced5', top5Hits: 4, top7Hits: 5, winnerFound: false },
+        { id: 'offensive5', top5Hits: 1, top7Hits: 4, winnerFound: true }
+      ]
+    }],
+    officialArrival: [6, 1, 2, 3, 4, 5, 7]
+  });
+  const backup = Backup.buildBackup([original]);
+  const restored = Backup.normalizeImportedRaces(backup, Core.normalizeRace)[0];
+  assert.deepEqual(restored.expertPredictions[0].balanced5, [1, 2, 3, 4, 5]);
+  assert.deepEqual(restored.expertPredictions[0].offensive5, [6, 7, 8, 9, 10]);
+  assert.deepEqual(restored.expertEvaluations[0].baselineResults, original.expertEvaluations[0].baselineResults);
+  assert.deepEqual(restored.officialArrival, original.officialArrival);
+});
