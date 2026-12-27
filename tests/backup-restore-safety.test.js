@@ -31,6 +31,17 @@ test('le validateur refuse un format inconnu, un compte incohérent et les cours
   assert.equal(Backup.validateBackup({ app: 'Suivi Turf Turbo V4', backupSchema: 1, races: [{ id: 'r1' }] }).valid, false);
 });
 
+
+test('la détection des doublons ignore l’ordre des propriétés JSON', () => {
+  const existing = [{ id: 'same', runners: [{ id: 'h1', name: 'CHEVAL', number: 1 }], raceName: 'Prix test' }];
+  const incoming = [{ raceName: 'Prix test', id: 'same', runners: [{ number: 1, name: 'CHEVAL', id: 'h1' }] }];
+  const merged = Backup.mergeRaces(existing, incoming);
+  assert.equal(merged.added, 0);
+  assert.equal(merged.duplicates, 1);
+  assert.equal(merged.conflicts, 0);
+  assert.deepEqual(merged.races, existing);
+});
+
 test('la fusion préserve intégralement les courses existantes et isole les conflits', () => {
   const existingRace = race('race-1', {
     runners: [{ id: 'runner-1', number: 1, name: 'CHEVAL EXISTANT', historicalPerformances: [{ date: '2026-10-01', placing: 2 }] }],
