@@ -273,3 +273,48 @@ test('la restauration conserve la source et la fraîcheur de collecte de la cour
   assert.equal(restored.localTime, '14:25');
   assert.equal(Core.assessFreshness(restored).status, 'fresh');
 });
+
+
+test('réimporter deux fois la même course reste idempotent et conserve apprentissage et pronostic initial', () => {
+  const saved = race('race-stable', {
+    runners: [{ id: 'runner-stable', number: 4, name: 'CHEVAL STABLE', historicalPerformances: [{ date: '2026-11-01', placing: 3 }] }],
+    expertPredictions: [{ createdAt: '2026-12-01T10:00:00.000Z', selection5: [4, 2, 1, 3, 5], selection7: [4, 2, 1, 3, 5, 6, 7] }],
+    officialArrival: [2, 4, 1],
+    expertEvaluations: [{ expert: 'Conseil', coverage: 2 }],
+    learning: { experts: { Conseil: { evaluatedRaces: 6, coverage: 0.72 } } }
+  });
+  const incoming = JSON.parse(JSON.stringify(saved));
+  const first = Backup.mergeRaces([saved], [incoming]);
+  const second = Backup.mergeRaces(first.races, [incoming]);
+  assert.equal(first.duplicates, 1);
+  assert.equal(second.duplicates, 1);
+  assert.equal(second.added, 0);
+  assert.equal(second.conflicts, 0);
+  assert.equal(second.races.length, 1);
+  assert.deepEqual(second.races[0].expertPredictions, saved.expertPredictions);
+  assert.deepEqual(second.races[0].officialArrival, saved.officialArrival);
+  assert.deepEqual(second.races[0].expertEvaluations, saved.expertEvaluations);
+  assert.deepEqual(second.races[0].learning, saved.learning);
+  assert.deepEqual(second.races[0].runners[0].historicalPerformances, saved.runners[0].historicalPerformances);
+});
+
+test('un conflit de même identifiant ne remplace jamais les données de la course déjà enregistrée', () => {
+  const saved = race('race-conflict', {
+    runners: [{ id: 'saved-horse', number: 7, name: 'CHEVAL SAUVEGARDÉ' }],
+    expertPredictions: [{ selection7: [7, 1, 2, 3, 4, 5, 6] }],
+    officialArrival: [7, 2, 1],
+    learning: { experts: { Contradicteur: { evaluatedRaces: 5 } } }
+  });
+  const altered = race('race-conflict', {
+    runners: [{ id: 'other-horse', number: 7, name: 'CHEVAL DIFFÉRENT' }],
+    expertPredictions: [{ selection7: [1, 2, 3, 4, 5, 6, 7] }],
+    officialArrival: [1, 2, 3],
+    learning: { experts: { Contradicteur: { evaluatedRaces: 99 } } }
+  });
+  const merged = Backup.mergeRaces([saved], [altered]);
+  assert.equal(merged.conflicts, 1);
+  assert.equal(merged.added, 0);
+  assert.equal(merged.races.length, 1);
+  assert.deepEqual(merged.races[0], saved);
+  assert.equal(merged.conflictItems[0].reason, 'same_id_different_data');
+});
