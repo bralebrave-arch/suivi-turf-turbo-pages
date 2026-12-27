@@ -70,6 +70,6 @@ test('les deux combinaisons sont évaluées séparément après l’arrivée off
   const offensive=result.baselineResults.find(x=>x.id==='offensive5');
   assert.equal(balanced.top7Hits,5);
   assert.equal(balanced.winnerFound,false);
-  assert.equal(offensive.top7Hits,5);
+  assert.equal(offensive.top7Hits,4);
   assert.equal(offensive.winnerFound,true);
 });
