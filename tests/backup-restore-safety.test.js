@@ -85,6 +85,35 @@ test('la restauration refuse un stockage local illisible au lieu de le remplacer
   assert.throws(() => Backup.writeStoredRaces(storage, 'races', 'snapshot', [race('new')]), /endommagé/);
 });
 
+
+test('le parcours complet normalise puis fusionne sans écraser une course déjà enregistrée', () => {
+  const alreadySaved = race('already-saved', {
+    runners: [{ id: 'saved-runner', number: 8, name: 'CHEVAL À CONSERVER', historicalPerformances: [{ date: '2026-09-01', placing: 1 }] }],
+    expertPredictions: [{ selection7: [8, 2, 3, 4, 5, 6, 7] }],
+    officialArrival: [8, 2, 3],
+    learning: { experts: { Conseil: { evaluatedRaces: 7 } } }
+  });
+  const imported = race('incoming-course', {
+    runners: [{ id: 'incoming-runner', number: 1, name: 'CHEVAL IMPORTÉ', jockey: 'JOCKEY', historicalPerformances: [{ date: '2026-10-01', placing: 2 }] }],
+    expertPredictions: [{ selection5: [1, 2, 3, 4, 5] }],
+    officialArrival: [1, 2, 3],
+    learning: { experts: { Conseil: { evaluatedRaces: 2 } } }
+  });
+  const payload = Backup.buildBackup([imported]);
+  const normalized = Backup.normalizeImportedRaces(payload, Core.normalizeRace);
+  const merged = Backup.mergeRaces([alreadySaved], normalized);
+  assert.equal(merged.added, 1);
+  assert.equal(merged.duplicates, 0);
+  assert.equal(merged.conflicts, 0);
+  assert.equal(merged.races.length, 2);
+  assert.deepEqual(merged.races[0], alreadySaved);
+  assert.equal(merged.races[1].runners[0].name, 'CHEVAL IMPORTÉ');
+  assert.equal(merged.races[1].runners[0].jockey.value, 'JOCKEY');
+  assert.deepEqual(merged.races[1].expertPredictions, imported.expertPredictions);
+  assert.deepEqual(merged.races[1].officialArrival, imported.officialArrival);
+  assert.deepEqual(merged.races[1].learning, imported.learning);
+});
+
 test('l’import normalisé restitue chevaux, performances, pronostics, arrivées et apprentissage', () => {
   const original = race('restore-roundtrip', {
     runners: [{
