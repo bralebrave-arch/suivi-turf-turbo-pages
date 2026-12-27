@@ -80,6 +80,19 @@ test('un enregistrement crée une copie de sécurité et une écriture échouée
   assert.equal(values.get('races'), beforeFailure);
 });
 
+
+test('une seconde lecture locale défaillante bloque toute écriture', () => {
+  let reads = 0;
+  let writes = 0;
+  const storage = {
+    getItem() { reads++; if (reads === 2) throw new Error('lecture interrompue'); return JSON.stringify([race('old')]); },
+    setItem() { writes++; },
+    removeItem() { writes++; }
+  };
+  assert.throws(() => Backup.writeStoredRaces(storage, 'races', 'snapshot', [race('new')]), /Seconde lecture du stockage impossible/);
+  assert.equal(writes, 0);
+});
+
 test('la restauration refuse un stockage local illisible au lieu de le remplacer', () => {
   const storage = { getItem() { return '{invalide'; }, setItem() { throw new Error('ne doit pas écrire'); } };
   assert.throws(() => Backup.writeStoredRaces(storage, 'races', 'snapshot', [race('new')]), /endommagé/);
