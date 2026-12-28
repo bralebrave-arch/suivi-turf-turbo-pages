@@ -27,7 +27,8 @@ test('envoi Drive valide la sauvegarde, crée le fichier privé et mémorise son
  assert.match(request.options.body,/appDataFolder/);assert.match(request.options.headers.Authorization,/Bearer test-token/);
 });
 test('restauration Drive valide le JSON téléchargé avant de le rendre',async()=>{
- const {drive}=setup(async(url)=>({ok:true,json:async()=>backup}));
+ const {drive,values}=setup(async(url)=>({ok:true,json:async()=>backup}));
+ values.set('turf-v4-drive-backup-file-id','drive-file-1');
  await drive.connect(clientId);
  const restored=await drive.downloadBackup();
  assert.deepEqual(restored,backup);
