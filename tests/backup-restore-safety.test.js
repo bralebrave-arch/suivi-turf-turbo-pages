@@ -386,7 +386,8 @@ test('parcours complet sauvegarde JSON → restauration → fusion → stockage 
   assert.deepEqual(Backup.validateBackup(payload), { valid: true, count: 2 });
 
   // Même préparation que l'application : ne pas perdre la course active non encore enregistrée.
-  const existingWithActive = Backup.includeActiveRace([localOriginal], activeUnsaved);
+  const persistedLocal = Core.normalizeRace(localOriginal);
+  const existingWithActive = Backup.includeActiveRace([persistedLocal], activeUnsaved);
   const normalized = Backup.normalizeImportedRaces(payload, Core.normalizeRace);
   const merged = Backup.mergeRaces(existingWithActive, normalized);
 
@@ -422,9 +423,9 @@ test('parcours complet sauvegarde JSON → restauration → fusion → stockage 
   assert.deepEqual(restoredIncoming.predictionHistory, incoming.predictionHistory);
   assert.deepEqual(restoredIncoming.evaluationHistory, incoming.evaluationHistory);
 
-  assert.deepEqual(restoredLocal.expertPredictions, localOriginal.expertPredictions);
-  assert.deepEqual(restoredLocal.officialArrival, localOriginal.officialArrival);
-  assert.deepEqual(restoredLocal.runners[0].historicalPerformances, localOriginal.runners[0].historicalPerformances);
+  assert.deepEqual(restoredLocal.expertPredictions, persistedLocal.expertPredictions);
+  assert.deepEqual(restoredLocal.officialArrival, persistedLocal.officialArrival);
+  assert.deepEqual(restoredLocal.runners[0].historicalPerformances, persistedLocal.runners[0].historicalPerformances);
   assert.deepEqual(restoredActive.expertPredictions, activeUnsaved.expertPredictions);
   assert.deepEqual(restoredActive.officialArrival, activeUnsaved.officialArrival);
   assert.deepEqual(restoredActive.runners[0].historicalPerformances, activeUnsaved.runners[0].historicalPerformances);
