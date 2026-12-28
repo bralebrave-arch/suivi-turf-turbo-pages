@@ -41,7 +41,7 @@ function parsePage(html, url) {
   if (!table) throw new Error("Le tableau « Partants et cotes » est absent ou indisponible sur cette fiche.");
   const headerCells = [...(table.match(/<thead\b[^>]*>([\s\S]*?)<\/thead>/i) || ["", ""])[1].matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/gi)].map(m => text(m[1]));
   const body = (table.match(/<tbody\b[^>]*>([\s\S]*?)<\/tbody>/i) || ["", table])[1];
-  const normalizedHeaders = headerCells.map(h => h.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim());
+  const normalizedHeaders = headerCells.map(h => h.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim());
   const findHeader = (pattern, fallback) => { const index = normalizedHeaders.findIndex(h => pattern.test(h)); return index >= 0 ? index : fallback; };
   const indexes = { number: findHeader(/^(n|no|numero|num)$/, 0), horse: findHeader(/cheval|chevaux|partant/, 1), draw: findHeader(/corde|stalle|stall|draw/, 2), weight: findHeader(/poids|weight/, 5), handicap: findHeader(/valeur|handicap|rating/, 6) };
   const oddsIndexes = normalizedHeaders.map((h, i) => /cote|odds|10h|pmu|zeturf/.test(h) ? i : -1).filter(i => i >= 0);
@@ -139,3 +139,6 @@ module.exports = async function handler(req, res) {
     return res.status(timeout ? 504 : 422).json({ error: timeout ? "Délai de lecture de la fiche dépassé." : (e?.message || "Impossible d’extraire la fiche Canalturf.") });
   } finally { clearTimeout(timer); }
 };
+
+module.exports.parsePage = parsePage;
+module.exports.validateUrl = validateUrl;
