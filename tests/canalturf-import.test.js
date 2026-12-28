@@ -22,6 +22,8 @@ test('Canalturf mappe les colonnes par leurs en-têtes et non par leur position 
   assert.equal(runner.draw, 7);
   assert.equal(runner.handicapValue, 42);
   assert.equal(runner.odds, 6.2);
+  assert.equal(runner.jockey, 'JOCKEY TEST');
+  assert.equal(runner.trainer, 'ENTRAINEUR TEST');
   assert.equal(runner.status, 'unknown');
 });
 
