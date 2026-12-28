@@ -244,3 +244,27 @@ test('associe jockey et entraîneur aux colonnes identifiées par leurs en-tête
   assert.match(rows[1], /JOCKEY BETA/);
   assert.match(rows[1], /ENTRAINEUR BETA/);
 });
+
+
+test('conserve un partant dont le poids est absent et signale le champ à vérifier', () => {
+  const items = [
+    { str: 'CHEVAUX', width: 30, transform: [1, 0, 0, 1, 40, 700] },
+    { str: 'JOCKEY', width: 30, transform: [1, 0, 0, 1, 110, 700] },
+    { str: 'ENTRAINEUR', width: 40, transform: [1, 0, 0, 1, 180, 700] },
+    { str: 'CORDE', width: 20, transform: [1, 0, 0, 1, 265, 700] },
+    { str: 'POIDS', width: 20, transform: [1, 0, 0, 1, 300, 700] },
+    { str: 'PERF', width: 20, transform: [1, 0, 0, 1, 335, 700] },
+    { str: '1', width: 8, transform: [1, 0, 0, 1, 20, 680] },
+    { str: 'CHEVAL SANS POIDS', width: 55, transform: [1, 0, 0, 1, 40, 680] },
+    { str: 'JOCKEY TEST', width: 48, transform: [1, 0, 0, 1, 110, 680] },
+    { str: 'ENTRAINEUR TEST', width: 58, transform: [1, 0, 0, 1, 180, 680] },
+    { str: '1', width: 4, transform: [1, 0, 0, 1, 265, 680] }
+  ];
+  const result = PdfLayout.reconstructPage({ items });
+  const row = result.text.split('\\n')[1].split('\\t');
+  assert.equal(result.rowCount, 1);
+  assert.equal(row[0], '1');
+  assert.match(row[1], /CHEVAL SANS POIDS/);
+  assert.equal(row[7], '');
+  assert.match(result.warnings.join(' '), /poids manquant ou illisible/);
+});
