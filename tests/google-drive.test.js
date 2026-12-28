@@ -108,10 +108,13 @@ test('un jeton expiré désactive la session et bloque les sauvegardes',async()=
 test('aller-retour complet Drive conserve prédictions, évaluations, arrivée officielle et historique des chevaux',async()=>{
  let cloudFile=null;
  const {drive}=setup(async(url,options={})=>{
-  if(url.includes('/upload/drive/v3/files')||url.includes('/upload/files')){
-   const chunks=String(options.body||'').split('\\r\\n');
-   const payload=chunks.map(part=>{try{return JSON.parse(part);}catch(_){return null;}}).find(value=>value?.app==='Suivi Turf Turbo V4');
-   assert.ok(payload,'le corps multipart doit contenir la sauvegarde JSON V4');
+  if(url.includes('/files?q='))return {ok:true,json:async()=>({files:[]})};
+  if(url.includes('/upload/drive/v3/files')){
+   const body=String(options.body||'');
+   const marker='{"app":"Suivi Turf Turbo V4"';
+   const start=body.indexOf(marker),end=body.lastIndexOf('\r\n--');
+   assert.ok(start>=0&&end>start,'le corps multipart doit contenir la sauvegarde JSON V4');
+   const payload=JSON.parse(body.slice(start,end));
    cloudFile={id:'drive-roundtrip-file',payload};
    return {ok:true,json:async()=>({id:cloudFile.id,size:String(JSON.stringify(payload).length)})};
   }
