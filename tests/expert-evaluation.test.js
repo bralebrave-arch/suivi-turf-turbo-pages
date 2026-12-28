@@ -94,6 +94,8 @@ test('le bilan cumulatif compare séparément les combinaisons équilibrée et o
   assert.equal(balanced.top7Hits,11);
   assert.equal(balanced.winnersFound,1);
   assert.equal(balanced.top5Rate,70);
+  assert.equal(balanced.averageTop5Hits,3.5);
+  assert.equal(balanced.averageTop7Hits,5.5);
   assert.equal(offensive.races,2);
   assert.equal(offensive.top5Hits,3);
   assert.equal(offensive.winnersFound,1);
