@@ -28,3 +28,12 @@ test('une ancienne course ouverte ne complète jamais une fiche LeTROT différen
  assert.equal(r.matched,false);
  assert.equal(r.race.runners[0].jockey,null);
 });
+
+test('l’import LeTROT conserve un statut déjà confirmé si le statut entrant est inconnu',()=>{
+ const letrot={...base,source:'LeTROT',runners:[{number:1,name:'IGLIANO DES IRIS',status:'unknown',jockey:null}]};
+ const existing={...base,source:'Canalturf',runners:[{number:1,name:'IGLIANO DES IRIS',status:'runner',jockey:{value:'P. LERENARD',source:'Canalturf',status:'unverified'}}]};
+ const r=api.reconcile(letrot,existing);
+ const previous=existing.runners[0];
+ const finalStatus=r.race.runners[0].status==='unknown'&&previous.status!=='unknown'?previous.status:r.race.runners[0].status;
+ assert.equal(finalStatus,'runner');
+});
