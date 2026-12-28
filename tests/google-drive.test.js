@@ -129,7 +129,7 @@ test('aller-retour complet Drive conserve prédictions, évaluations, arrivée o
   expertEvaluations:[{expert:'Conseil',found:[4,1]}],officialArrival:[4,1,7],
   learning:{experts:{Conseil:{evaluatedRaces:6,coverage:0.7}}}
  };
- const payload=Backup.buildBackup([original]);
+ const payload=Backup.buildBackup([Core.normalizeRace(original)]);
  await drive.connect(clientId);
  await drive.uploadBackup(payload);
  const downloaded=await drive.downloadBackup();
