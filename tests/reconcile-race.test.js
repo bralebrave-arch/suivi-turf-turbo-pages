@@ -24,3 +24,11 @@ test('n’associe jamais un cheval sur le nom seul',()=>{
  const result=reconcileRace(base,other);
  assert.equal(result.conflicts[0].type,'runner_unmatched');
 });
+test('préserve toutes les données déjà connues du cheval lors d’un import LeTROT incomplet',()=>{
+ const primary={...base,runners:[{number:1,name:'IGLIANO DES IRIS',status:'unknown',jockey:null,trainer:null,weightKg:null,handicapValue:null,shoeing:null,earningsEur:null,recentForm:null,pmuOdds:null,historicalPerformances:[]}]};
+ const secondary={...base,source:'Canalturf',sourceUrl:'https://www.canalturf.com/race',surface:'herbe',ground:'souple',runners:[{number:1,name:'IGLIANO DES IRIS',status:'runner',jockey:{value:'P. LERENARD',source:'Canalturf',status:'unverified'},trainer:{value:'A. TRAINER',source:'Canalturf',status:'unverified'},weightKg:{value:62,source:'Canalturf',status:'unverified'},handicapValue:{value:38,source:'Canalturf',status:'unverified'},shoeing:{value:'déferré',source:'Canalturf',status:'unverified'},earningsEur:{value:125000,source:'Canalturf',status:'unverified'},recentForm:{value:['1a','2a'],source:'Canalturf',status:'unverified'},pmuOdds:{value:4.2,source:'Canalturf',status:'unverified'},historicalPerformances:[{date:'2026-11-01',placing:2}],notes:'note conservée'}]};
+ const result=reconcileRace(primary,secondary),runner=result.race.runners[0];
+ for(const field of ['jockey','trainer','weightKg','handicapValue','shoeing','earningsEur','recentForm','pmuOdds'])assert.ok(runner[field]?.value!==undefined,field+' doit être préservé');
+ assert.equal(runner.status,'unknown');assert.equal(runner.historicalPerformances.length,1);
+ assert.equal(runner.notes.value,'note conservée');assert.equal(result.race.surface,'herbe');assert.equal(result.race.ground,'souple');
+});
