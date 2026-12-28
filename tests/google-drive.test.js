@@ -3,10 +3,10 @@ const assert=require('node:assert/strict');
 const {createGoogleDriveBackup,FILE_NAME,SCOPE}=require('../Suivi_Turf_Turbo_V4_GoogleDrive.js');
 const clientId='123456789-test.apps.googleusercontent.com';
 const backup={app:'Suivi Turf Turbo V4',backupSchema:1,createdAt:'2026-12-28T00:00:00.000Z',raceCount:1,races:[{id:'race-1',runners:[{id:'runner-1',number:1,name:'CHEVAL TEST'}]}]};
-function setup(fetch){
+function setup(fetch,expiresIn=3600){
  const values=new Map();const storage={getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)};
- const google={accounts:{oauth2:{initTokenClient:options=>({requestAccessToken:()=>options.callback({access_token:'test-token',expires_in:3600})})}}};
- return {drive:createGoogleDriveBackup({fetch,storage,google,loadGIS:async()=>{},validateBackup:data=>data?.app==='Suivi Turf Turbo V4'&&Array.isArray(data.races)?{valid:true,count:data.races.length}:{valid:false,reason:'invalid backup'}}),storage,values};
+ const requests=[];const google={accounts:{oauth2:{initTokenClient:options=>({requestAccessToken:requestOptions=>{requests.push(requestOptions);options.callback({access_token:'test-token',expires_in:expiresIn});}})}}};
+ return {drive:createGoogleDriveBackup({fetch,storage,google,loadGIS:async()=>{},validateBackup:data=>data?.app==='Suivi Turf Turbo V4'&&Array.isArray(data.races)?{valid:true,count:data.races.length}:{valid:false,reason:'invalid backup'}}),storage,values,requests};
 }
 test('Google Drive exige un Client ID OAuth valide avant connexion',async()=>{
  const {drive}=setup(async()=>{throw new Error('fetch ne doit pas être appelé');});
@@ -83,4 +83,21 @@ test('une erreur serveur Drive ne déclenche pas une création de doublon',async
  await drive.connect(clientId);
  await assert.rejects(drive.uploadBackup(backup),/500/);
  assert.equal(calls,1);
+});
+
+test('la reconnexion ne force pas à chaque fois une nouvelle demande de consentement',async()=>{
+ const {drive,requests}=setup(async()=>{throw new Error('aucune requête attendue');});
+ await drive.connect(clientId);
+ assert.deepEqual(requests,[{prompt:''}]);
+});
+test('un jeton expiré désactive la session et bloque les sauvegardes',async()=>{
+ const originalNow=Date.now;let now=1000000;Date.now=()=>now;
+ try{
+  const {drive}=setup(async()=>{throw new Error('aucune requête attendue');},120);
+  await drive.connect(clientId);
+  assert.equal(drive.isConnected(),true);
+  now+=61000;
+  assert.equal(drive.isConnected(),false);
+  await assert.rejects(drive.uploadBackup(backup),/connexion Google a expiré/i);
+ }finally{Date.now=originalNow;}
 });
