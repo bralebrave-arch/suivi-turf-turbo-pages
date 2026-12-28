@@ -30,10 +30,10 @@ $("letrotPreview").classList.remove("hidden");$("letrotStatus").textContent="Ext
 });
 $("letrotConfirm").addEventListener("click",()=>{
 if(!pending)return;const choices=selects();
-if(choices.length!==pending.race.runners.length||choices.some(s=>s.value==="unknown")){error("Il reste des statuts à confirmer. Aucun transfert effectué.");return;}
+if(choices.length!==pending.race.runners.length){error("L’aperçu des partants est incomplet. Aucun transfert effectué.");return;}
 const race={...pending.race,runners:pending.race.runners.map((r,i)=>({...r,status:choices[i].value}))};
 window.dispatchEvent(new CustomEvent("turfv4:import-letrot",{detail:race}));
-$("letrotStatus").textContent="Données LeTROT transmises au formulaire. Vérifie-les puis enregistre la course.";$("letrotStatus").className="status warn";clear();
+$("letrotStatus").textContent="Données LeTROT transmises. Les statuts laissés « à confirmer » restent inconnus et bloqueront l’analyse jusqu’à vérification.";$("letrotStatus").className="status warn";clear();
 });
 $("letrotCancel").addEventListener("click",()=>{clear();$("letrotStatus").textContent="Aperçu annulé. Aucune donnée intégrée.";$("letrotStatus").className="small";});
 })();
