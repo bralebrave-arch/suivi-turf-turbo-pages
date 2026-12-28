@@ -85,7 +85,7 @@ function parsePage(html, url) {
       provenance: Object.fromEntries(["jockey","trainer","draw","weightKg","handicapValue","recentForm","odds"].map(k => [k, { status: (k === "odds" && !odds.some(x => x.value != null)) || (k === "recentForm" && !form) || (k === "handicapValue" && handicapValue == null) || (k === "weightKg" && weightKg == null) || (k === "draw" && draw == null) || (k === "jockey" && !jockey) || (k === "trainer" && !trainer) ? "missing" : "unverified", source: "Canalturf", sourceUrl: url.toString(), collectedAt, note: "Extraction automatique : confirmation humaine requise." }]))
     });
   }
-  if (!runners.length) throw new Error("Aucun partant exploitable détecté. Le tableau peut être vide ou la page ne pas encore publier les partants.");
+  if (!runners.length) {\n    const hasBodyRows = rows.length > 0;\n    throw new Error(hasBodyRows ? "Le tableau Canalturf contient des lignes, mais aucun numéro et nom de cheval exploitables." : "La fiche Canalturf affiche les en-têtes du tableau des partants, mais aucune ligne de cheval. Aucun partant ne sera inventé ni remplacé par une sélection éditoriale ou ZEturf.");\n  }
   const path = url.pathname.match(/^\/pronostics-PMU\/(\d{4}-\d{2}-\d{2})\/([^/]+)\/(\d+)_/i);
   const date = path?.[1] || "";
   const track = heading?.[6]?.trim() || decode(path?.[2] || "").replace(/-/g, " ").toUpperCase();
