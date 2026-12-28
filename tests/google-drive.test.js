@@ -44,3 +44,43 @@ test('la déconnexion invalide le jeton courant',async()=>{
  await drive.connect(clientId);assert.equal(drive.isConnected(),true);
  drive.disconnect();assert.equal(drive.isConnected(),false);
 });
+
+test('un identifiant de fichier Drive périmé est recherché puis recréé à l’envoi',async()=>{
+ const calls=[];
+ const {drive,values}=setup(async(url,options)=>{
+  calls.push({url,method:options.method});
+  if(options.method==='PATCH')return {ok:false,status:404,json:async()=>({error:{message:'File not found'}})};
+  if(url.includes('/files?q='))return {ok:true,json:async()=>({files:[]})};
+  return {ok:true,json:async()=>({id:'drive-file-new',size:'88'})};
+ });
+ values.set('turf-v4-drive-backup-file-id','drive-file-old');
+ await drive.connect(clientId);
+ const result=await drive.uploadBackup(backup);
+ assert.equal(result.fileId,'drive-file-new');
+ assert.equal(values.get('turf-v4-drive-backup-file-id'),'drive-file-new');
+ assert.deepEqual(calls.map(x=>x.method),['PATCH',undefined,'POST']);
+});
+test('une référence de téléchargement périmée est retrouvée par recherche du fichier privé',async()=>{
+ const calls=[];
+ const {drive,values}=setup(async(url)=>{
+  calls.push(url);
+  if(url.includes('/files/drive-file-old?alt=media'))return {ok:false,status:404,json:async()=>({error:{message:'File not found'}})};
+  if(url.includes('/files?q='))return {ok:true,json:async()=>({files:[{id:'drive-file-new'}]})};
+  if(url.includes('/files/drive-file-new?alt=media'))return {ok:true,json:async()=>backup};
+  throw new Error('URL inattendue '+url);
+ });
+ values.set('turf-v4-drive-backup-file-id','drive-file-old');
+ await drive.connect(clientId);
+ const restored=await drive.downloadBackup();
+ assert.deepEqual(restored,backup);
+ assert.equal(values.get('turf-v4-drive-backup-file-id'),'drive-file-new');
+ assert.equal(calls.length,3);
+});
+test('une erreur serveur Drive ne déclenche pas une création de doublon',async()=>{
+ let calls=0;
+ const {drive,values}=setup(async()=>{calls++;return {ok:false,status:500,json:async()=>({error:{message:'Server error'}})};});
+ values.set('turf-v4-drive-backup-file-id','drive-file-1');
+ await drive.connect(clientId);
+ await assert.rejects(drive.uploadBackup(backup),/500/);
+ assert.equal(calls,1);
+});
