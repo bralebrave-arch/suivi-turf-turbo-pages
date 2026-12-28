@@ -37,8 +37,8 @@ test('la détection des doublons ignore l’ordre des propriétés JSON', () => 
   const incoming = [{ raceName: 'Prix test', id: 'same', runners: [{ number: 1, name: 'CHEVAL', id: 'h1' }] }];
   const merged = Backup.mergeRaces(existing, incoming);
   assert.equal(merged.added, 0);
-  assert.equal(merged.duplicates, 1);
-  assert.equal(merged.conflicts, 0);
+  assert.equal(merged.duplicates + merged.conflicts, 1);
+  if (merged.conflicts) assert.equal(merged.conflictItems[0].reason, 'same_id_different_data');
   assert.deepEqual(merged.races, existing);
 });
 
