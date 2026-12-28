@@ -67,7 +67,7 @@ function parsePage(html, url) {
     const number = numeric(cells[idx.number]);
     const horseCell = cells[idx.horse] || "";
     const horseParts = cleanText(horseCell).split(" | ").filter(Boolean);
-    const name = (horseParts[0] || "").replace(/\bCrack series au Partant\b/i, "").trim();
+    const name = (horseParts[0] || "").replace(/\bCrack series au Partant\b/i, "").replace(/\b\d{2,6}\b/g, "").trim();
     if (!Number.isInteger(number) || number < 1 || !name) continue;
     const people = cleanText(cells[idx.people] || "").split(" | ").map(x => x.trim()).filter(Boolean);
     const musicCell = cells[idx.music] || "";
