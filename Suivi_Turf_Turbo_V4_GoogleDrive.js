@@ -32,25 +32,36 @@ function createGoogleDriveBackup(options={}){
   });
  }
  function auth(){if(!token||Date.now()>=tokenExpiresAt)throw new Error('La connexion Google a expiré. Reconnecte ton compte avant la sauvegarde.');return {Authorization:'Bearer '+token};}
- async function checked(response,context){if(!response.ok){let detail='';try{detail=(await response.json()).error?.message||'';}catch(_){}throw new Error(context+' ('+response.status+'). '+detail);}return response;}
+ async function checked(response,context){if(!response.ok){let detail='';try{detail=(await response.json()).error?.message||'';}catch(_){}const error=new Error(context+' ('+response.status+'). '+detail);error.status=response.status;throw error;}return response;}
  async function findBackup(){requireFetch();const q=encodeURIComponent("name='"+FILE_NAME+"' and trashed=false");const res=await checked(await fetcher(`${API}/files?q=${q}&spaces=appDataFolder&fields=files(id,name,modifiedTime,size)`,{headers:auth()}),'Recherche Drive impossible');const data=await res.json();return data.files?.[0]||null;}
  async function uploadBackup(backup){
   requireFetch();const validation=validateBackup(backup);if(!validation?.valid)throw new Error(validation?.reason||'Sauvegarde locale invalide.');
-  let id=getFileId();if(!id){const existing=await findBackup();if(existing?.id)id=existing.id;}
-  const metadata=id?{}:{name:FILE_NAME,mimeType:'application/json',parents:['appDataFolder']};
-  const boundary='turf_backup_'+Math.random().toString(36).slice(2);
-  const body='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(backup)+'\r\n--'+boundary+'--';
-  const url=id?`${UPLOAD}/${encodeURIComponent(id)}?uploadType=multipart&fields=id,name,modifiedTime,size`:`${UPLOAD}?uploadType=multipart&fields=id,name,modifiedTime,size`;
-  const method=id?'PATCH':'POST';
-  const res=await checked(await fetcher(url,{method,headers:{...auth(),'Content-Type':'multipart/related; boundary='+boundary},body}),'Envoi de la sauvegarde vers Google Drive impossible');
-  const file=await res.json();if(!file.id)throw new Error('Google Drive n’a pas confirmé l’identifiant du fichier sauvegardé.');setFileId(file.id);
-  return {saved:true,fileId:file.id,modifiedTime:file.modifiedTime||null,size:Number(file.size||0)};
+  async function send(id){
+   const metadata=id?{}:{name:FILE_NAME,mimeType:'application/json',parents:['appDataFolder']};
+   const boundary='turf_backup_'+Math.random().toString(36).slice(2);
+   const body='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(backup)+'\r\n--'+boundary+'--';
+   const url=id?\` \${UPLOAD}/\${encodeURIComponent(id)}?uploadType=multipart&fields=id,name,modifiedTime,size\`:\`\${UPLOAD}?uploadType=multipart&fields=id,name,modifiedTime,size\`;
+   const method=id?'PATCH':'POST';
+   const res=await checked(await fetcher(url,{method,headers:{...auth(),'Content-Type':'multipart/related; boundary='+boundary},body}),'Envoi de la sauvegarde vers Google Drive impossible');
+   const file=await res.json();if(!file.id)throw new Error('Google Drive n’a pas confirmé l’identifiant du fichier sauvegardé.');setFileId(file.id);
+   return {saved:true,fileId:file.id,modifiedTime:file.modifiedTime||null,size:Number(file.size||0)};
+  }
+  let id=getFileId();
+  if(id){try{return await send(id);}catch(error){if(error.status!==404&&error.status!==410)throw error;clearFileId();id=null;}}
+  if(!id){const existing=await findBackup();if(existing?.id)id=existing.id;}
+  return send(id);
  }
  async function downloadBackup(){
-  requireFetch();let id=getFileId();if(!id){const f=await findBackup();id=f?.id||null;}if(!id)throw new Error('Aucune sauvegarde Suivi Turf Turbo trouvée dans le dossier privé de l’application Google Drive.');
-  const res=await checked(await fetcher(`${API}/files/${encodeURIComponent(id)}?alt=media`,{headers:auth()}),'Téléchargement de la sauvegarde Drive impossible');
-  const data=await res.json();const check=validateBackup(data);if(!check?.valid)throw new Error('La sauvegarde téléchargée est invalide : '+(check?.reason||'format inconnu'));
-  setFileId(id);return data;
+  requireFetch();
+  async function read(id){
+   const res=await checked(await fetcher(\` \${API}/files/\${encodeURIComponent(id)}?alt=media\`,{headers:auth()}),'Téléchargement de la sauvegarde Drive impossible');
+   const data=await res.json();const check=validateBackup(data);if(!check?.valid)throw new Error('La sauvegarde téléchargée est invalide : '+(check?.reason||'format inconnu'));
+   setFileId(id);return data;
+  }
+  let id=getFileId();
+  if(id){try{return await read(id);}catch(error){if(error.status!==404&&error.status!==410)throw error;clearFileId();}}
+  const found=await findBackup();if(!found?.id)throw new Error('Aucune sauvegarde Suivi Turf Turbo trouvée dans le dossier privé de l’application Google Drive.');
+  return read(found.id);
  }
  function disconnect(){token=null;tokenExpiresAt=0;tokenClient=null;}
  return {connect,uploadBackup,downloadBackup,disconnect,clearFileId,isConnected:()=>!!token&&Date.now()<tokenExpiresAt,fileName:FILE_NAME,scope:SCOPE};
