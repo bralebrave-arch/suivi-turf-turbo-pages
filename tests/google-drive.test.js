@@ -1,6 +1,9 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {createGoogleDriveBackup,FILE_NAME,SCOPE}=require('../Suivi_Turf_Turbo_V4_GoogleDrive.js');
+require('../Suivi_Turf_Turbo_V4_Sauvegarde.js');
+const Backup=globalThis.TurfV4Backup;
+const Core=require('../Suivi_Turf_Turbo_V4_Noyau_Donnees.js');
 const clientId='123456789-test.apps.googleusercontent.com';
 const backup={app:'Suivi Turf Turbo V4',backupSchema:1,createdAt:'2026-12-28T00:00:00.000Z',raceCount:1,races:[{id:'race-1',runners:[{id:'runner-1',number:1,name:'CHEVAL TEST'}]}]};
 function setup(fetch,expiresIn=3600){
@@ -100,4 +103,41 @@ test('un jeton expiré désactive la session et bloque les sauvegardes',async()=
   assert.equal(drive.isConnected(),false);
   await assert.rejects(drive.uploadBackup(backup),/connexion Google a expiré/i);
  }finally{Date.now=originalNow;}
+});
+
+test('aller-retour complet Drive conserve prédictions, évaluations, arrivée officielle et historique des chevaux',async()=>{
+ let cloudFile=null;
+ const {drive}=setup(async(url,options={})=>{
+  if(url.includes('/upload/drive/v3/files')||url.includes('/upload/files')){
+   const chunks=String(options.body||'').split('\\r\\n');
+   const payload=chunks.map(part=>{try{return JSON.parse(part);}catch(_){return null;}}).find(value=>value?.app==='Suivi Turf Turbo V4');
+   assert.ok(payload,'le corps multipart doit contenir la sauvegarde JSON V4');
+   cloudFile={id:'drive-roundtrip-file',payload};
+   return {ok:true,json:async()=>({id:cloudFile.id,size:String(JSON.stringify(payload).length)})};
+  }
+  if(url.includes('/files/drive-roundtrip-file?alt=media'))return {ok:true,json:async()=>cloudFile.payload};
+  throw new Error('Requête Drive inattendue : '+url);
+ });
+ const original={
+  id:'drive-roundtrip-race',raceName:'Prix de test',date:'2026-12-28',track:'Bordeaux-Le Bouscat',
+  discipline:'trot_attele',distanceM:2550,source:'LeTROT',
+  runners:[{id:'drive-roundtrip-runner',number:4,name:'CHEVAL DRIVE',status:'runner',jockey:'DRIVER',historicalPerformances:[{date:'2026-10-01',placing:2,distanceM:2550}]}],
+  expertPredictions:[{version:'initiale',selection5:[4,1,2,3,5],selection7:[4,1,2,3,5,6,7]}],
+  expertEvaluations:[{expert:'Conseil',found:[4,1]}],officialArrival:[4,1,7],
+  learning:{experts:{Conseil:{evaluatedRaces:6,coverage:0.7}}}
+ };
+ const payload=Backup.buildBackup([original]);
+ await drive.connect(clientId);
+ await drive.uploadBackup(payload);
+ const downloaded=await drive.downloadBackup();
+ const restored=Backup.normalizeImportedRaces(downloaded,Core.normalizeRace);
+ const merged=Backup.mergeRaces([],restored);
+ assert.equal(merged.added,1);
+ const result=merged.races[0];
+ assert.deepEqual(result.expertPredictions,original.expertPredictions);
+ assert.deepEqual(result.expertEvaluations,original.expertEvaluations);
+ assert.deepEqual(result.officialArrival,original.officialArrival);
+ assert.deepEqual(result.learning,original.learning);
+ assert.deepEqual(result.runners[0].historicalPerformances,original.runners[0].historicalPerformances);
+ assert.equal(result.runners[0].jockey.value,'DRIVER');
 });
