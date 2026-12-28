@@ -108,8 +108,8 @@ test('un jeton expiré désactive la session et bloque les sauvegardes',async()=
 test('aller-retour complet Drive conserve prédictions, évaluations, arrivée officielle et historique des chevaux',async()=>{
  let cloudFile=null;
  const {drive}=setup(async(url,options={})=>{
-  if(url.includes('/files?q='))return {ok:true,json:async()=>({files:[]})};
-  if(url.includes('/upload/drive/v3/files')){
+  if(url.includes('/drive/v3/files?q='))return {ok:true,json:async()=>({files:[]})};
+  if(url.includes('/upload/drive/v3/files') && options.method==='POST'){
    const body=String(options.body||'');
    const marker='{"app":"Suivi Turf Turbo V4"';
    const start=body.indexOf(marker),end=body.lastIndexOf('\r\n--');
