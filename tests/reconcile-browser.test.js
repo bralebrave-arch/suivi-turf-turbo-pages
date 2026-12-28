@@ -9,3 +9,22 @@ const base={date:'2026-12-28',track:'Bordeaux-Le Bouscat',meeting:2,raceNumber:2
 test('module navigateur refuse une identité de course incomplète',()=>{assert.equal(api.sameRace(base,{...base,raceNumber:null}),false);});
 test('module navigateur enrichit un champ manquant sans modifier le statut',()=>{const incoming={...base,source:'Canalturf',runners:[{number:1,name:'Igliano des Iris',jockey:{value:'P. LERENARD',source:'Canalturf',status:'unverified'}}]};const r=api.reconcile(base,incoming);assert.equal(r.matched,true);assert.equal(r.race.runners[0].jockey.value,'P. LERENARD');assert.equal(r.race.runners[0].status,'unknown');});
 test('module navigateur conserve les contradictions',()=>{const primary={...base,runners:[{number:1,name:'IGLIANO DES IRIS',status:'unknown',jockey:'P. DRIVER'}]};const incoming={...base,source:'Canalturf',runners:[{number:1,name:'IGLIANO DES IRIS',jockey:'AUTRE'}]};const r=api.reconcile(primary,incoming);assert.equal(r.conflicts[0].type,'field_conflict');assert.equal(r.race.runners[0].jockey,'P. DRIVER');});
+
+test('LeTROT reste la liste de référence et récupère les compléments de la course déjà ouverte',()=>{
+ const letrot={...base,source:'LeTROT',runners:[{number:1,name:'IGLIANO DES IRIS',status:'unknown',jockey:null,trainer:null}]};
+ const existing={...base,source:'Canalturf',runners:[{number:1,name:'IGLIANO DES IRIS',status:'runner',jockey:{value:'P. LERENARD',source:'Canalturf',sourceUrl:'https://www.canalturf.com/',collectedAt:'2026-12-28T09:00:00Z',status:'unverified'},trainer:{value:'A. TRAINER',source:'Canalturf',status:'unverified'}}]};
+ const r=api.reconcile(letrot,existing);
+ assert.equal(r.matched,true);
+ assert.equal(r.race.source,'LeTROT');
+ assert.equal(r.race.runners[0].jockey.value,'P. LERENARD');
+ assert.equal(r.race.runners[0].jockey.source,'Canalturf');
+ assert.equal(r.race.runners[0].status,'unknown');
+ assert.equal(r.enriched.length,2);
+});
+test('une ancienne course ouverte ne complète jamais une fiche LeTROT différente',()=>{
+ const letrot={...base,source:'LeTROT',runners:[{number:1,name:'IGLIANO DES IRIS',jockey:null}]};
+ const oldRace={...base,date:'2026-12-27',source:'ancienne course',runners:[{number:1,name:'IGLIANO DES IRIS',jockey:'P. LERENARD'}]};
+ const r=api.reconcile(letrot,oldRace);
+ assert.equal(r.matched,false);
+ assert.equal(r.race.runners[0].jockey,null);
+});
