@@ -43,4 +43,7 @@ test('LeTROT conserve les champs spécifiques et leur provenance après normalis
  const summary=Core.summarizeSources(normalized);
  assert.ok(summary.counts.unverified>0);
  assert.ok(summary.sourceUrls.includes(url.toString()));
+ assert.equal(normalized.raceCode,'R2C2');
+ assert.equal(normalized.expectedRunners,13);
+ assert.equal(normalized.prizeEur,29000);
 });
