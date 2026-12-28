@@ -11,7 +11,7 @@
   for(const incoming of secondary.runners){
    const target=index.get(String(incoming.number)+'|'+norm(incoming.name));
    if(!target){conflicts.push({type:'runner_unmatched',number:incoming.number,name:incoming.name});continue;}
-   for(const field of ['jockey','trainer','draw','weightKg','handicapValue','recentForm','odds','historicalPerformances','distanceSuitability','trackSuitability','groundSuitability','disciplineSuitability','valueSuitability','scenarioSuitability','tacticalProfile','notes']){
+   for(const field of ['jockey','trainer','draw','weightKg','handicapValue','recentForm','odds','distanceSuitability','trackSuitability','groundSuitability','disciplineSuitability','valueSuitability','scenarioSuitability','tacticalProfile']){
     const next=incoming[field],nv=val(next),old=target[field],ov=val(old);
     if(nv==null||nv===''||(Array.isArray(nv)&&!nv.length))continue;
     if(ov==null||ov===''||(Array.isArray(ov)&&!ov.length)){
