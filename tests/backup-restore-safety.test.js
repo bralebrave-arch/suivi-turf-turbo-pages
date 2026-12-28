@@ -382,11 +382,11 @@ test('parcours complet sauvegarde JSON → restauration → fusion → stockage 
   });
 
   // Sauvegarde locale complète, puis passage par un vrai aller-retour JSON.
-  const payload = JSON.parse(JSON.stringify(Backup.buildBackup([localOriginal, incoming])));
+  const persistedLocal = Core.normalizeRace(localOriginal);
+  const payload = JSON.parse(JSON.stringify(Backup.buildBackup([persistedLocal, incoming])));
   assert.deepEqual(Backup.validateBackup(payload), { valid: true, count: 2 });
 
   // Même préparation que l'application : ne pas perdre la course active non encore enregistrée.
-  const persistedLocal = Core.normalizeRace(localOriginal);
   const existingWithActive = Backup.includeActiveRace([persistedLocal], activeUnsaved);
   const normalized = Backup.normalizeImportedRaces(payload, Core.normalizeRace);
   const merged = Backup.mergeRaces(existingWithActive, normalized);
