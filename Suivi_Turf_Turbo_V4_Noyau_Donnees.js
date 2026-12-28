@@ -164,7 +164,7 @@
   }
 
   function summarizeSources(race) {
-    const fields = ['jockey','trainer','draw','weightKg','handicapValue','odds','pmuOdds','parisTurfOdds','tierceMagazineOdds','recentForm','distanceSuitability','trackSuitability','groundSuitability','disciplineSuitability'];
+    const fields = ['jockey','trainer','shoeing','sexAge','distanceM','record','earningsEur','averageEarningsEur','trainerOpinion','draw','weightKg','handicapValue','odds','pmuOdds','parisTurfOdds','tierceMagazineOdds','recentForm','distanceSuitability','trackSuitability','groundSuitability','disciplineSuitability'];
     const counts = Object.fromEntries([...STATUSES].map(s => [s, 0]));
     race.runners.forEach(r => fields.forEach(k => { const s = r[k]?.status; if (counts[s] != null) counts[s]++; }));
     const urls = unique(race.runners.flatMap(r => fields.map(k => r[k]?.sourceUrl).filter(Boolean)));
