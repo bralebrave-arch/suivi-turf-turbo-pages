@@ -318,3 +318,32 @@ test('un conflit de même identifiant ne remplace jamais les données de la cour
   assert.deepEqual(merged.races[0], saved);
   assert.equal(merged.conflictItems[0].reason, 'same_id_different_data');
 });
+
+test('la restauration inclut une course active non encore enregistrée',()=>{
+ const existing=[race('saved')],active=race('active',{expertPredictions:[{selection5:[1,2,3,4,5]}],officialArrival:[2,1,3]});
+ const prepared=Backup.includeActiveRace(existing,active);
+ assert.equal(prepared.length,2);assert.equal(prepared[0].id,'active');
+ assert.deepEqual(prepared[0].expertPredictions,active.expertPredictions);
+ assert.deepEqual(prepared[0].officialArrival,active.officialArrival);
+ assert.equal(existing.length,1);
+});
+test('la version active d’une course ouverte est conservée avant de fusionner la sauvegarde',()=>{
+ const stored=race('same',{raceName:'Ancien nom',runners:[{id:'runner-old',number:1,name:'ANCIEN CHEVAL'}]});
+ const active=race('same',{raceName:'Nom modifié',runners:[{id:'runner-new',number:2,name:'CHEVAL ACTUEL'}],expertPredictions:[{selection5:[2,3,4,5,6]}]});
+ const prepared=Backup.includeActiveRace([stored],active);
+ const incoming=race('same',{raceName:'Version fichier',runners:[{id:'runner-file',number:9,name:'CHEVAL FICHIER'}]});
+ const merged=Backup.mergeRaces(prepared,[incoming]);
+ assert.equal(merged.conflicts,1);
+ assert.equal(merged.races.length,1);
+ assert.equal(merged.races[0].raceName,'Nom modifié');
+ assert.equal(merged.races[0].runners[0].name,'CHEVAL ACTUEL');
+ assert.deepEqual(merged.races[0].expertPredictions,active.expertPredictions);
+ assert.equal(merged.conflictItems[0].incoming.raceName,'Version fichier');
+});
+test('sans course active, la préparation de restauration laisse les courses existantes intactes',()=>{
+ const existing=[race('saved')];
+ assert.deepEqual(Backup.includeActiveRace(existing,null),existing);
+});
+test('refuse une course active invalide avant toute fusion',()=>{
+ assert.throws(()=>Backup.includeActiveRace([race('saved')],{id:'broken',runners:null}),/invalide/);
+});
