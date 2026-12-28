@@ -42,3 +42,17 @@ test('garde la course et les données déjà enregistrées comme source priorita
  assert.deepEqual(runner.historicalPerformances,[{date:'2026-11-01',placing:2}]);
  assert.deepEqual(result.race.expertPredictions,[{id:'pred-1'}]);assert.deepEqual(result.race.expertEvaluations,[{predictionId:'pred-1'}]);assert.deepEqual(result.race.officialArrival,[1]);
 });
+
+const Core = require('../Suivi_Turf_Turbo_V4_Noyau_Donnees');
+test('la normalisation V4 conserve les métadonnées étendues de la course et des chevaux',()=>{
+ const input={...base,id:'race-preserve-meta',customRaceField:{origin:'manual'},expertPredictions:[{id:'prediction-1',balanced5:[1,2,3,4,5],offensive5:[6,7,8,9,10]}],expertEvaluations:[{predictionId:'prediction-1',score:4}],officialArrival:[1,3,2],runners:[{number:1,name:'IGLIANO DES IRIS',status:'runner',customRunnerField:{source:'user'},notes:'note personnelle',historicalPerformances:[{date:'2026-11-01',placing:2}]}]};
+ const normalized=Core.normalizeRace(input);
+ assert.deepEqual(normalized.customRaceField,{origin:'manual'});
+ assert.deepEqual(normalized.expertPredictions,input.expertPredictions);
+ assert.deepEqual(normalized.expertEvaluations,input.expertEvaluations);
+ assert.deepEqual(normalized.officialArrival,[1,3,2]);
+ assert.deepEqual(normalized.runners[0].customRunnerField,{source:'user'});
+ assert.equal(normalized.runners[0].notes,'note personnelle');
+ assert.deepEqual(normalized.runners[0].historicalPerformances,[{date:'2026-11-01',placing:2,discipline:'',distanceM:null,track:'',ground:'',surface:'',fieldSize:null,status:'',sourceStatus:'',source:'',sourceUrl:null}]);
+ assert.equal(normalized.runners[0].jockey.value,null);
+});
