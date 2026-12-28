@@ -42,5 +42,5 @@ test('LeTROT conserve les champs spécifiques et leur provenance après normalis
  }
  const summary=Core.summarizeSources(normalized);
  assert.ok(summary.counts.unverified>0);
- assert.ok(summary.sourceUrls.includes(url));
+ assert.ok(summary.sourceUrls.includes(url.toString()));
 });
