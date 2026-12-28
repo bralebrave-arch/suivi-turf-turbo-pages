@@ -55,3 +55,17 @@ test('Canalturf récupère jockey et entraîneur depuis des colonnes distinctes 
   assert.equal(runner.odds, 4.5);
   assert.equal(runner.weightKg, 60);
 });
+
+test('Canalturf refuse une fiche réelle dont le tableau affiche les en-têtes mais aucun partant', () => {
+  const html = `<h1>Le pronostic du PRIX DE L'HIPPODROME DE LAVAL</h1>
+  PRIX DE L'HIPPODROME DE LAVAL<br/>12:17 - Réunion 2 Course 2 - BORDEAUX-LE BOUSCAT
+  <small>TROT ATTELE - 2550m - 29000.00€</small>
+  <table><caption>Pronostic Pmu - Partants et cotes R2C2 PRIX DE L'HIPPODROME DE LAVAL</caption>
+  <thead><tr><th>n°</th><th>Cheval</th><th>Def.</th><th></th><th>Driver/Entr.</th><th>Dist.</th><th>à 10h</th></tr></thead></table>
+  <table><thead><tr><th>N°</th><th>Cheval</th><th>Driver</th></tr></thead>
+  <tbody><tr><td>8</td><td>KANCALAIS</td><td>VELANY A.</td></tr></tbody></table>`;
+  assert.throws(
+    () => parsePage(html, url),
+    /aucune ligne de cheval.*Aucun partant ne sera inventé ni remplacé par une sélection éditoriale ou ZEturf/i
+  );
+});
