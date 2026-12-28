@@ -41,13 +41,18 @@ function parsePage(html, url) {
   if (!table) throw new Error("Le tableau « Partants et cotes » est absent ou indisponible sur cette fiche.");
   const headerCells = [...(table.match(/<thead\b[^>]*>([\s\S]*?)<\/thead>/i) || ["", ""])[1].matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/gi)].map(m => text(m[1]));
   const body = (table.match(/<tbody\b[^>]*>([\s\S]*?)<\/tbody>/i) || ["", table])[1];
+  const normalizedHeaders = headerCells.map(h => h.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim());
+  const findHeader = (pattern, fallback) => { const index = normalizedHeaders.findIndex(h => pattern.test(h)); return index >= 0 ? index : fallback; };
+  const indexes = { number: findHeader(/^(n|no|numero|num)$/, 0), horse: findHeader(/cheval|chevaux|partant/, 1), draw: findHeader(/corde|stalle|stall|draw/, 2), weight: findHeader(/poids|weight/, 5), handicap: findHeader(/valeur|handicap|rating/, 6) };
+  const oddsIndexes = normalizedHeaders.map((h, i) => /cote|odds|10h|pmu|zeturf/.test(h) ? i : -1).filter(i => i >= 0);
+  const collectedAt = new Date().toISOString();
   const rows = [...body.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)];
   const runners = [];
   for (const match of rows) {
     const cells = cellValues(match[1]);
     if (cells.length < 4) continue;
-    const number = numberOrNull(cells[0]);
-    const horseCell = cells[1] || "";
+    const number = numberOrNull(cells[indexes.number]);
+    const horseCell = cells[indexes.horse] || "";
     const strong = (horseCell.match(/<strong\b[^>]*>([\s\S]*?)<\/strong>/i) || [])[1];
     const rawHorse = text(strong || horseCell);
     const horseMatch = rawHorse.match(/^(.+?)\s*\(([A-Z]\d+)\)$/i);
@@ -60,20 +65,20 @@ function parsePage(html, url) {
       const sm = cell.match(/<strong\b[^>]*>([\s\S]*?)<\/strong>[\s\S]*?<small\b[^>]*>([\s\S]*?)<\/small>/i);
       if (sm) { jockey = text(sm[1]) || null; trainer = text(sm[2]) || null; break; }
     }
-    const draw = numberOrNull(cells[2]);
-    const weightKg = numberOrNull(cells[5]);
-    const handicapValue = numberOrNull(cells[6]);
+    const draw = numberOrNull(cells[indexes.draw]);
+    const weightKg = numberOrNull(cells[indexes.weight]);
+    const handicapValue = numberOrNull(cells[indexes.handicap]);
     const odds = [];
-    cells.slice(7).forEach((v, i) => {
-      const label = headerCells[i + 7] || "";
-      if (/cote|odds|10h/i.test(label)) odds.push({ label: label || "Colonne de cote non libellée", value: numberOrNull(v), raw: text(v) });
+    oddsIndexes.forEach(i => {
+      const label = headerCells[i] || "";
+      odds.push({ label: label || "Colonne de cote non libellée", value: numberOrNull(cells[i]), raw: text(cells[i]) });
     });
     runners.push({
       number, name, status: "unknown", jockey, trainer, draw, weightKg, handicapValue,
       recentForm: form ? form.split(/[\s,;]+/).filter(Boolean) : [],
       odds: odds.find(x => x.value != null)?.value ?? null,
       oddsDetails: odds,
-      provenance: Object.fromEntries(["jockey","trainer","draw","weightKg","handicapValue","recentForm","odds"].map(k => [k, { status: k === "odds" && !odds.some(x => x.value != null) || k === "recentForm" && !form || k === "handicapValue" && handicapValue == null ? "missing" : "unverified", source: "Canalturf", sourceUrl: url.toString(), collectedAt: new Date().toISOString(), note: "Extraction automatique : confirmation humaine requise." }]))
+      provenance: Object.fromEntries(["jockey","trainer","draw","weightKg","handicapValue","recentForm","odds"].map(k => [k, { status: k === "odds" && !odds.some(x => x.value != null) || k === "recentForm" && !form || k === "handicapValue" && handicapValue == null || k === "weightKg" && weightKg == null || k === "draw" && draw == null || k === "jockey" && !jockey || k === "trainer" && !trainer ? "missing" : "unverified", source: "Canalturf", sourceUrl: url.toString(), collectedAt, note: "Extraction automatique : confirmation humaine requise." }]))
     });
   }
   if (!runners.length) throw new Error("Aucun partant exploitable détecté. Le tableau peut être vide ou la page ne pas encore publier les partants.");
@@ -90,7 +95,7 @@ function parsePage(html, url) {
       localTime: heading?.[1] || "", meeting: Number(heading?.[2] || heading?.[4]) || null,
       raceNumber: Number(heading?.[3] || heading?.[5]) || null, raceCode,
       surface, ground: surfaceLine || null, source: "Canalturf",
-      sourceUrl: url.toString(), collectedAt: new Date().toISOString(), collectionStatus: "partial",
+      sourceUrl: url.toString(), collectedAt, collectionStatus: "partial",
       runners
     },
     warnings: [
