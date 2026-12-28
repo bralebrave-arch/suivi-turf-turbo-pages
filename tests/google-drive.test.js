@@ -4,6 +4,7 @@ const {createGoogleDriveBackup,FILE_NAME,SCOPE}=require('../Suivi_Turf_Turbo_V4_
 require('../Suivi_Turf_Turbo_V4_Sauvegarde.js');
 const Backup=globalThis.TurfV4Backup;
 const Core=require('../Suivi_Turf_Turbo_V4_Noyau_Donnees.js');
+const Evaluation=require('../Suivi_Turf_Turbo_V4_Evaluation_Experts.js');
 const clientId='123456789-test.apps.googleusercontent.com';
 const backup={app:'Suivi Turf Turbo V4',backupSchema:1,createdAt:'2026-12-28T00:00:00.000Z',raceCount:1,races:[{id:'race-1',runners:[{id:'runner-1',number:1,name:'CHEVAL TEST'}]}]};
 function setup(fetch,expiresIn=3600){
@@ -125,7 +126,7 @@ test('aller-retour complet Drive conserve prédictions, évaluations, arrivée o
   id:'drive-roundtrip-race',raceName:'Prix de test',date:'2026-12-28',track:'Bordeaux-Le Bouscat',
   discipline:'trot_attele',distanceM:2550,source:'LeTROT',
   runners:[{id:'drive-roundtrip-runner',number:4,name:'CHEVAL DRIVE',status:'runner',jockey:'DRIVER',historicalPerformances:[{date:'2026-10-01',placing:2,distanceM:2550}]}],
-  expertPredictions:[{version:'initiale',selection5:[4,1,2,3,5],selection7:[4,1,2,3,5,6,7]}],
+  expertPredictions:[{version:'initiale',runnerNumbers:[4,1,2,3,5,6,7,8],reports:[{id:'conseil',name:'Conseil',top5:[4,1,2,3,5],top7:[4,1,2,3,5,6,7]}],statisticalTop5:[4,1,2,3,5],balanced5:[4,1,2,3,5],offensive5:[6,7,8,4,1],selection5:[4,1,2,3,5],selection7:[4,1,2,3,5,6,7]}],
   expertEvaluations:[{expert:'Conseil',found:[4,1]}],officialArrival:[4,1,7],
   learning:{experts:{Conseil:{evaluatedRaces:6,coverage:0.7}}}
  };
@@ -138,6 +139,9 @@ test('aller-retour complet Drive conserve prédictions, évaluations, arrivée o
  assert.equal(merged.added,1);
  const result=merged.races[0];
  assert.deepEqual(result.expertPredictions,original.expertPredictions);
+ const evaluated=Evaluation.evaluate(result.expertPredictions[0],[4,1,7,2,3,6,8]);
+ assert.deepEqual(evaluated.baselineResults.find(x=>x.id==='balanced5').picks,[4,1,2,3,5]);
+ assert.deepEqual(evaluated.baselineResults.find(x=>x.id==='offensive5').picks,[6,7,8,4,1]);
  assert.deepEqual(result.expertEvaluations,original.expertEvaluations);
  assert.deepEqual(result.officialArrival,original.officialArrival);
  assert.deepEqual(result.learning,original.learning);
