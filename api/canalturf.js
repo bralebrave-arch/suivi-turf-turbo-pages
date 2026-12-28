@@ -87,9 +87,7 @@ function parsePage(html, url) {
   }
   if (!runners.length) {
     const hasBodyRows = rows.length > 0;
-    throw new Error(hasBodyRows
-      ? "Le tableau Canalturf contient des lignes, mais aucun numéro et nom de cheval exploitables."
-      : "La fiche Canalturf affiche les en-têtes du tableau des partants, mais aucune ligne de cheval. Aucun partant ne sera inventé ni remplacé par une sélection éditoriale ou ZEturf.");
+    throw new Error("La fiche Canalturf ne contient aucune ligne de cheval exploitable" + (hasBodyRows ? " : les lignes détectées ne comportent aucun numéro et nom valides." : " : le tableau affiche les en-têtes, mais aucune ligne de partant.") + " Aucun partant ne sera inventé ni remplacé par une sélection éditoriale ou ZEturf.");
   }
   const path = url.pathname.match(/^\/pronostics-PMU\/(\d{4}-\d{2}-\d{2})\/([^/]+)\/(\d+)_/i);
   const date = path?.[1] || "";
