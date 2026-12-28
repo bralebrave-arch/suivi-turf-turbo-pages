@@ -79,7 +79,7 @@ function summarizeBaselines(rows){
   const x=totals.get(r.id)||{id:r.id,name:r.name||r.id,races:0,top5Hits:0,top7Hits:0,winnersFound:0};
   x.races++;x.top5Hits+=Number(r.top5Hits)||0;x.top7Hits+=Number(r.top7Hits)||0;x.winnersFound+=r.winnerFound?1:0;totals.set(r.id,x);
  }));
- return [...totals.values()].map(x=>({...x,top5Rate:x.races?Math.round(x.top5Hits/(5*x.races)*1000)/10:0,top7Rate:x.races?Math.round(x.top7Hits/(7*x.races)*1000)/10:0}));
+ return [...totals.values()].map(x=>({...x,averageTop5Hits:x.races?Math.round(x.top5Hits/x.races*100)/100:0,averageTop7Hits:x.races?Math.round(x.top7Hits/x.races*100)/100:0,top5Rate:x.races?Math.round(x.top5Hits/(5*x.races)*1000)/10:0,top7Rate:x.races?Math.round(x.top7Hits/(7*x.races)*1000)/10:0}));
 }
 return {version:'1.2',evaluate,generateCombinations,summarize,summarizeBaselines};
 });
