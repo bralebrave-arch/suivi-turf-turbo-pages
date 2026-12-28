@@ -60,8 +60,9 @@ function parsePage(html, url) {
     if (!Number.isInteger(number) || number < 1 || !name) continue;
     const formMatch = horseCell.match(/<\/strong>\s*<br\s*\/?\s*>\s*<small\b[^>]*>([\s\S]*?)<\/small>/i);
     const form = text(formMatch?.[1] || "");
-    let jockey = indexes.jockey >= 0 ? text(cells[indexes.jockey]) || null : null;
-    let trainer = indexes.trainer >= 0 ? text(cells[indexes.trainer]) || null : null;
+    const combinedPeopleColumn = normalizedHeaders.some(h => /jockey.*entraineur|entraineur.*jockey|driver.*entraineur|entraineur.*driver/.test(h));
+    let jockey = indexes.jockey >= 0 && !combinedPeopleColumn ? text(cells[indexes.jockey]) || null : null;
+    let trainer = indexes.trainer >= 0 && !combinedPeopleColumn ? text(cells[indexes.trainer]) || null : null;
     if (!jockey || !trainer) {
       for (const cell of cells.slice(2)) {
         const sm = cell.match(/<strong\b[^>]*>([\s\S]*?)<\/strong>[\s\S]*?<small\b[^>]*>([\s\S]*?)<\/small>/i);
