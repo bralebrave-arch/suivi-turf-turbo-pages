@@ -53,7 +53,7 @@ test('un identifiant de fichier Drive périmé est recherché puis recréé à l
  const {drive,values}=setup(async(url,options)=>{
   calls.push({url,method:options.method});
   if(options.method==='PATCH')return {ok:false,status:404,json:async()=>({error:{message:'File not found'}})};
-  if(url.includes('/files?q='))return {ok:true,json:async()=>({files:[]})};
+  if(url.includes('/files?'))return {ok:true,json:async()=>({files:[]})};
   return {ok:true,json:async()=>({id:'drive-file-new',size:'88'})};
  });
  values.set('turf-v4-drive-backup-file-id','drive-file-old');
