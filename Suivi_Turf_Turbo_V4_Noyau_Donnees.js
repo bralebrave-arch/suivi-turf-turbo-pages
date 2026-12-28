@@ -91,7 +91,7 @@
       notes: asText(input.notes) || null
     };
     if (defaults.source && !runner.jockey.source) runner.jockey.source = defaults.source;
-    return runner;
+    return { ...input, ...runner };
   }
 
   function normalizeRace(input = {}) {
@@ -124,7 +124,7 @@
       collectionStatus: ['complete', 'partial', 'manual', 'failed'].includes(input.collectionStatus) ? input.collectionStatus : 'manual',
       runners
     };
-    return race;
+    return { ...input, ...race };
   }
 
   function validateRace(race, options = {}) {
