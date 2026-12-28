@@ -50,7 +50,7 @@ function parsePage(html, url) {
   const runners = [];
   for (const match of rows) {
     const cells = cellValues(match[1]);
-    if (cells.length < 4) continue;
+    if (cells.length < 2) continue;
     const number = numberOrNull(cells[indexes.number]);
     const horseCell = cells[indexes.horse] || "";
     const strong = (horseCell.match(/<strong\b[^>]*>([\s\S]*?)<\/strong>/i) || [])[1];
@@ -78,7 +78,7 @@ function parsePage(html, url) {
       recentForm: form ? form.split(/[\s,;]+/).filter(Boolean) : [],
       odds: odds.find(x => x.value != null)?.value ?? null,
       oddsDetails: odds,
-      provenance: Object.fromEntries(["jockey","trainer","draw","weightKg","handicapValue","recentForm","odds"].map(k => [k, { status: k === "odds" && !odds.some(x => x.value != null) || k === "recentForm" && !form || k === "handicapValue" && handicapValue == null || k === "weightKg" && weightKg == null || k === "draw" && draw == null || k === "jockey" && !jockey || k === "trainer" && !trainer ? "missing" : "unverified", source: "Canalturf", sourceUrl: url.toString(), collectedAt, note: "Extraction automatique : confirmation humaine requise." }]))
+      provenance: Object.fromEntries(["jockey","trainer","draw","weightKg","handicapValue","recentForm","odds"].map(k => [k, { status: (k === "odds" && !odds.some(x => x.value != null)) || (k === "recentForm" && !form) || (k === "handicapValue" && handicapValue == null) || (k === "weightKg" && weightKg == null) || (k === "draw" && draw == null) || (k === "jockey" && !jockey) || (k === "trainer" && !trainer) ? "missing" : "unverified", source: "Canalturf", sourceUrl: url.toString(), collectedAt, note: "Extraction automatique : confirmation humaine requise." }]))
     });
   }
   if (!runners.length) throw new Error("Aucun partant exploitable détecté. Le tableau peut être vide ou la page ne pas encore publier les partants.");
