@@ -347,3 +347,86 @@ test('sans course active, la préparation de restauration laisse les courses exi
 test('refuse une course active invalide avant toute fusion',()=>{
  assert.throws(()=>Backup.includeActiveRace([race('saved')],{id:'broken',runners:null}),/invalide/);
 });
+
+
+test('parcours complet sauvegarde JSON → restauration → fusion → stockage conserve les pronostics, arrivées et historiques', () => {
+  const localOriginal = race('local-course', {
+    runners: [{ id: 'local-runner', number: 9, name: 'CHEVAL LOCAL', historicalPerformances: [{ date: '2026-08-01', placing: 2 }] }],
+    expertPredictions: [{ version: 'initiale', selection5: [9, 2, 3, 4, 5], selection7: [9, 2, 3, 4, 5, 6, 7] }],
+    expertEvaluations: [{ expert: 'Conseil', found: [9, 2] }],
+    officialArrival: [2, 9, 4],
+    learning: { experts: { Conseil: { evaluatedRaces: 8, coverage: 0.75 } } }
+  });
+  const activeUnsaved = race('active-course', {
+    runners: [{ id: 'active-runner', number: 1, name: 'CHEVAL ACTIF', historicalPerformances: [{ date: '2026-07-01', placing: 1 }] }],
+    expertPredictions: [{ version: 'initiale', selection5: [1, 3, 2, 4, 5] }],
+    expertEvaluations: [{ expert: 'Contradicteur', found: [1] }],
+    officialArrival: [3, 1, 2],
+    learning: { experts: { Contradicteur: { evaluatedRaces: 6, coverage: 0.66 } } }
+  });
+  const incoming = race('incoming-course', {
+    source: 'LeTROT',
+    sourceUrl: 'https://www.letrot.com/courses/2026-12-28/3302/2',
+    collectedAt: '2026-12-28T09:30:00.000Z',
+    collectionStatus: 'complete',
+    raceCode: 'R2C2',
+    expectedRunners: 13,
+    prizeEur: 29000,
+    runners: [{ id: 'incoming-runner', number: 4, name: 'CHEVAL IMPORTÉ', jockey: 'DRIVER TEST', trainer: 'ENTRAÎNEUR TEST', status: 'runner', historicalPerformances: [{ date: '2026-10-01', placing: 3 }] }],
+    expertPredictions: [{ version: 'initiale', selection5: [4, 1, 2, 3, 5], selection7: [4, 1, 2, 3, 5, 6, 7] }],
+    expertEvaluations: [{ expert: 'Architecte', found: [4, 1] }],
+    officialArrival: [4, 1, 7],
+    learning: { experts: { Architecte: { evaluatedRaces: 5, coverage: 0.8 } } },
+    predictionHistory: [{ version: 'initiale', picks: [4, 1, 2, 3, 5] }],
+    evaluationHistory: [{ arrival: [4, 1, 7] }]
+  });
+
+  // Sauvegarde locale complète, puis passage par un vrai aller-retour JSON.
+  const payload = JSON.parse(JSON.stringify(Backup.buildBackup([localOriginal, incoming])));
+  assert.deepEqual(Backup.validateBackup(payload), { valid: true, count: 2 });
+
+  // Même préparation que l'application : ne pas perdre la course active non encore enregistrée.
+  const existingWithActive = Backup.includeActiveRace([localOriginal], activeUnsaved);
+  const normalized = Backup.normalizeImportedRaces(payload, Core.normalizeRace);
+  const merged = Backup.mergeRaces(existingWithActive, normalized);
+
+  assert.equal(merged.added, 1);
+  assert.equal(merged.duplicates, 1);
+  assert.equal(merged.conflicts, 0);
+  assert.deepEqual(merged.races.map(item => item.id), ['active-course', 'local-course', 'incoming-course']);
+
+  // Écriture réelle avec snapshot, relecture et contrôle des données après persistance.
+  const values = new Map([['races', JSON.stringify([localOriginal])]]);
+  const storage = {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, String(value)); },
+    removeItem(key) { values.delete(key); }
+  };
+  Backup.writeStoredRaces(storage, 'races', 'snapshot', merged.races);
+  const persisted = Backup.readStoredRaces(storage, 'races');
+  const restoredIncoming = persisted.find(item => item.id === 'incoming-course');
+  const restoredLocal = persisted.find(item => item.id === 'local-course');
+  const restoredActive = persisted.find(item => item.id === 'active-course');
+
+  assert.equal(persisted.length, 3);
+  assert.equal(restoredIncoming.source, 'LeTROT');
+  assert.equal(restoredIncoming.raceCode, 'R2C2');
+  assert.equal(restoredIncoming.expectedRunners, 13);
+  assert.equal(restoredIncoming.prizeEur, 29000);
+  assert.equal(restoredIncoming.runners[0].jockey.value, 'DRIVER TEST');
+  assert.deepEqual(restoredIncoming.runners[0].historicalPerformances, incoming.runners[0].historicalPerformances);
+  assert.deepEqual(restoredIncoming.expertPredictions, incoming.expertPredictions);
+  assert.deepEqual(restoredIncoming.expertEvaluations, incoming.expertEvaluations);
+  assert.deepEqual(restoredIncoming.officialArrival, incoming.officialArrival);
+  assert.deepEqual(restoredIncoming.learning, incoming.learning);
+  assert.deepEqual(restoredIncoming.predictionHistory, incoming.predictionHistory);
+  assert.deepEqual(restoredIncoming.evaluationHistory, incoming.evaluationHistory);
+
+  assert.deepEqual(restoredLocal.expertPredictions, localOriginal.expertPredictions);
+  assert.deepEqual(restoredLocal.officialArrival, localOriginal.officialArrival);
+  assert.deepEqual(restoredLocal.runners[0].historicalPerformances, localOriginal.runners[0].historicalPerformances);
+  assert.deepEqual(restoredActive.expertPredictions, activeUnsaved.expertPredictions);
+  assert.deepEqual(restoredActive.officialArrival, activeUnsaved.officialArrival);
+  assert.deepEqual(restoredActive.runners[0].historicalPerformances, activeUnsaved.runners[0].historicalPerformances);
+  assert.ok(values.has('snapshot'), 'la copie de sécurité locale doit exister avant la nouvelle écriture');
+});
