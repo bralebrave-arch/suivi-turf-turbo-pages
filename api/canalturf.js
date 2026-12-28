@@ -43,7 +43,7 @@ function parsePage(html, url) {
   const body = (table.match(/<tbody\b[^>]*>([\s\S]*?)<\/tbody>/i) || ["", table])[1];
   const normalizedHeaders = headerCells.map(h => h.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim());
   const findHeader = (pattern, fallback) => { const index = normalizedHeaders.findIndex(h => pattern.test(h)); return index >= 0 ? index : fallback; };
-  const indexes = { number: findHeader(/^(n|no|numero|num)$/, 0), horse: findHeader(/cheval|chevaux|partant/, 1), draw: findHeader(/corde|stalle|stall|draw/, 2), weight: findHeader(/poids|weight/, 5), handicap: findHeader(/valeur|handicap|rating/, 6) };
+  const indexes = { number: findHeader(/^(n|no|numero|num)$/, 0), horse: findHeader(/cheval|chevaux|partant/, 1), jockey: findHeader(/jockey|driver|conducteur/, -1), trainer: findHeader(/entraineur|trainer/, -1), draw: findHeader(/corde|stalle|stall|draw/, 2), weight: findHeader(/poids|weight/, 5), handicap: findHeader(/valeur|handicap|rating/, 6) };
   const oddsIndexes = normalizedHeaders.map((h, i) => /cote|odds|10h|pmu|zeturf/.test(h) ? i : -1).filter(i => i >= 0);
   const collectedAt = new Date().toISOString();
   const rows = [...body.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)];
@@ -60,10 +60,13 @@ function parsePage(html, url) {
     if (!Number.isInteger(number) || number < 1 || !name) continue;
     const formMatch = horseCell.match(/<\/strong>\s*<br\s*\/?\s*>\s*<small\b[^>]*>([\s\S]*?)<\/small>/i);
     const form = text(formMatch?.[1] || "");
-    let jockey = null, trainer = null;
-    for (const cell of cells.slice(2)) {
-      const sm = cell.match(/<strong\b[^>]*>([\s\S]*?)<\/strong>[\s\S]*?<small\b[^>]*>([\s\S]*?)<\/small>/i);
-      if (sm) { jockey = text(sm[1]) || null; trainer = text(sm[2]) || null; break; }
+    let jockey = indexes.jockey >= 0 ? text(cells[indexes.jockey]) || null : null;
+    let trainer = indexes.trainer >= 0 ? text(cells[indexes.trainer]) || null : null;
+    if (!jockey || !trainer) {
+      for (const cell of cells.slice(2)) {
+        const sm = cell.match(/<strong\b[^>]*>([\s\S]*?)<\/strong>[\s\S]*?<small\b[^>]*>([\s\S]*?)<\/small>/i);
+        if (sm) { jockey = jockey || text(sm[1]) || null; trainer = trainer || text(sm[2]) || null; break; }
+      }
     }
     const draw = numberOrNull(cells[indexes.draw]);
     const weightKg = numberOrNull(cells[indexes.weight]);
