@@ -19,18 +19,18 @@ function groupLines(items,tolerance=3.5){
  for(const line of lines){line.items.sort((a,b)=>a.x-b.x);line.y=line.items.reduce((s,x)=>s+x.y,0)/line.items.length;}
  return lines.sort((a,b)=>b.y-a.y);
 }
-function validateRunnerRows(rows){
+function validateRunnerRows(rows,options={}){
  const input=Array.isArray(rows)?rows:[];
  const numberCounts=new Map();
  for(const row of input){const n=Number(row?.number);if(Number.isInteger(n)&&n>=1&&n<=30)numberCounts.set(n,(numberCounts.get(n)||0)+1);}
  const duplicateNumbers=[...numberCounts.entries()].filter(([,count])=>count>1).map(([number])=>number).sort((a,b)=>a-b);
  const accepted=[],rejected=[];
  for(const row of input){
-  const number=Number(row?.number),name=clean(row?.name),weight=Number(String(row?.weight??'').replace(',','.'));
+  const number=Number(row?.number),name=clean(row?.name),rawWeight=clean(row?.weight),weight=rawWeight===''?null:Number(rawWeight.replace(',','.'));
   const reasons=[];
   if(!Number.isInteger(number)||number<1||number>30)reasons.push('numéro invalide');
   if(name.length<2)reasons.push('nom absent ou trop court');
-  if(!Number.isFinite(weight)||weight<35||weight>100)reasons.push('poids absent ou hors plage plausible (35–100 kg)');
+  if((weight===null&&!options.allowMissingWeight)|| (weight!==null&&(!Number.isFinite(weight)||weight<35||weight>100)))reasons.push('poids absent ou hors plage plausible (35–100 kg)');
   if(duplicateNumbers.includes(number))reasons.push('numéro dupliqué dans le PDF');
   const normalized={...row,number,name,weight};
   if(reasons.length)rejected.push({row:normalized,reasons});else accepted.push(normalized);
@@ -134,11 +134,12 @@ function reconstructPage(textContent,options={}){
   rows.push({number,cells});
  }
  rows.sort((a,b)=>a.number-b.number);
- const checked=validateRunnerRows(rows.map(r=>({number:r.number,name:r.cells[1],weight:r.cells[7],sourceRow:r})));
+ const checked=validateRunnerRows(rows.map(r=>({number:r.number,name:r.cells[1],weight:r.cells[7],sourceRow:r})),{allowMissingWeight:true});
  const valid=checked.accepted.map(r=>r.sourceRow);
  if(!valid.length)throw new Error('Le tableau a été repéré, mais aucune ligne de partant n’a passé les contrôles numéro/nom/poids. '+checked.warnings.join(' '));
  const output=[headers.join('\t'),...valid.map(r=>r.cells.join('\t'))];
- return {text:output.join('\n'),headers,rowCount:valid.length,ignoredLineCount:Math.max(0,dataLines.length-valid.length),rejectedRows:checked.rejected,warnings:['Tableau des partants extrait depuis les positions réelles du texte PDF. Les cotes Paris Turf et Tiercé Magazine sont conservées séparément des cotes PMU.','Les statuts non indiqués restent à confirmer ; les données restent à vérifier avant intégration.',...checked.warnings]};
+ const missingWeight=valid.filter(r=>!r.cells[7]).length;
+ return {text:output.join('\n'),headers,rowCount:valid.length,ignoredLineCount:Math.max(0,dataLines.length-valid.length),rejectedRows:checked.rejected,warnings:['Tableau des partants extrait depuis les positions réelles du texte PDF. Les cotes Paris Turf et Tiercé Magazine sont conservées séparément des cotes PMU.','Les statuts non indiqués restent à confirmer ; les données restent à vérifier avant intégration.',...(missingWeight?[missingWeight+' partant(s) conservé(s) avec poids manquant ou illisible : compléter depuis le document original avant analyse.']:[]),...checked.warnings]};
 }
 function reconstructDocument(pages){
  if(!Array.isArray(pages)||!pages.length)throw new Error('Aucune page PDF à analyser.');
