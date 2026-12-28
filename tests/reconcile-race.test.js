@@ -32,3 +32,13 @@ test('préserve toutes les données déjà connues du cheval lors d’un import 
  assert.equal(runner.status,'unknown');assert.equal(runner.historicalPerformances.length,1);
  assert.equal(runner.notes.value,'note conservée');assert.equal(result.race.surface,'herbe');assert.equal(result.race.ground,'souple');
 });
+
+test('garde la course et les données déjà enregistrées comme source prioritaire',()=>{
+ const primary={...base,raceName:'Prix conservé',surface:'cendrée',runners:[{number:1,name:'IGLIANO DES IRIS',status:'runner',jockey:{value:'Driver validé',status:'verified'},weightKg:{value:62,status:'verified'},notes:{value:'note utilisateur',status:'manual'},historicalPerformances:[{date:'2026-11-01',placing:2}]}],expertPredictions:[{id:'pred-1'}],expertEvaluations:[{predictionId:'pred-1'}],officialArrival:[1]};
+ const secondary={...base,raceName:'Nom concurrent',surface:'herbe',source:'LeTROT',runners:[{number:1,name:'IGLIANO DES IRIS',status:'unknown',jockey:'Autre driver',weightKg:58,notes:'note importée',historicalPerformances:[]}]};
+ const result=reconcileRace(primary,secondary),runner=result.race.runners[0];
+ assert.equal(result.race.raceName,'Prix conservé');assert.equal(result.race.surface,'cendrée');
+ assert.equal(runner.status,'runner');assert.equal(runner.jockey.value,'Driver validé');assert.equal(runner.weightKg.value,62);assert.equal(runner.notes.value,'note utilisateur');
+ assert.deepEqual(runner.historicalPerformances,[{date:'2026-11-01',placing:2}]);
+ assert.deepEqual(result.race.expertPredictions,[{id:'pred-1'}]);assert.deepEqual(result.race.expertEvaluations,[{predictionId:'pred-1'}]);assert.deepEqual(result.race.officialArrival,[1]);
+});
