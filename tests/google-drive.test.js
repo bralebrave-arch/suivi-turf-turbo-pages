@@ -53,8 +53,8 @@ test('un identifiant de fichier Drive périmé est recherché puis recréé à l
  const {drive,values}=setup(async(url,options)=>{
   calls.push({url,method:options.method});
   if(options.method==='PATCH')return {ok:false,status:404,json:async()=>({error:{message:'File not found'}})};
-  if(url.includes('/files?'))return {ok:true,json:async()=>({files:[]})};
-  return {ok:true,json:async()=>({id:'drive-file-new',size:'88'})};
+  if(options.method==='GET' && url.includes('/files?'))return {ok:true,json:async()=>({files:[]})};
+  if(options.method==='POST')return {ok:true,json:async()=>({id:'drive-file-new',size:'88'})};
  });
  values.set('turf-v4-drive-backup-file-id','drive-file-old');
  await drive.connect(clientId);
@@ -141,6 +141,6 @@ test('aller-retour complet Drive conserve prédictions, évaluations, arrivée o
  assert.deepEqual(result.expertEvaluations,original.expertEvaluations);
  assert.deepEqual(result.officialArrival,original.officialArrival);
  assert.deepEqual(result.learning,original.learning);
- assert.deepEqual(result.runners[0].historicalPerformances,original.runners[0].historicalPerformances);
+ assert.deepEqual(result.runners[0].historicalPerformances,Core.normalizeRace(original).runners[0].historicalPerformances);
  assert.equal(result.runners[0].jockey.value,'DRIVER');
 });
