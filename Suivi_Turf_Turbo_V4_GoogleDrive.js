@@ -28,7 +28,7 @@ function createGoogleDriveBackup(options={}){
     if(!response?.access_token){reject(new Error('Google n’a pas fourni de jeton d’accès.'));return;}
     token=response.access_token;tokenExpiresAt=Date.now()+Math.max(60,Number(response.expires_in||3600)-60)*1000;resolve({connected:true,expiresIn:Number(response.expires_in||3600)});
    },error_callback:error=>reject(new Error(error?.message||'La fenêtre de connexion Google a échoué.'))});
-   tokenClient.requestAccessToken({prompt:'consent'});
+   tokenClient.requestAccessToken({prompt:''});
   });
  }
  function auth(){if(!token||Date.now()>=tokenExpiresAt)throw new Error('La connexion Google a expiré. Reconnecte ton compte avant la sauvegarde.');return {Authorization:'Bearer '+token};}
