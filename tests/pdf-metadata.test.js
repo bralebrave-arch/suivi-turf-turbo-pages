@@ -261,7 +261,7 @@ test('conserve un partant dont le poids est absent et signale le champ à vérif
     { str: '1', width: 4, transform: [1, 0, 0, 1, 265, 680] }
   ];
   const result = PdfLayout.reconstructPage({ items });
-  const row = result.text.split('\\n')[1].split('\\t');
+  const row = result.text.split('\n')[1].split('\t');
   assert.equal(result.rowCount, 1);
   assert.equal(row[0], '1');
   assert.match(row[1], /CHEVAL SANS POIDS/);
