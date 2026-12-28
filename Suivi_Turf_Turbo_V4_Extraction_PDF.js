@@ -129,7 +129,8 @@ function reconstructPage(textContent,options={}){
    const weightToken=main.find(x=>x.x>=280&&x.x<310&&/^\d{1,2}(?:[,.]\d)?\.?kg$/i.test(x.str));
    if(weightToken)weight=weightToken.str.replace(/\.?kg$/i,'').replace(',','.');
   }
-  if(name.length<2||!/^\d{1,2}(?:\.\d)?$/.test(weight))continue;
+  if(name.length<2)continue;
+  if(!/^\\d{1,2}(?:\\.\\d)?$/.test(weight))weight='';
   cells[7]=weight;
   rows.push({number,cells});
  }
