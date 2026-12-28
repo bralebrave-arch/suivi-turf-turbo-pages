@@ -14,5 +14,5 @@ test('le cache PWA inclut tous les scripts locaux chargés par index.html',()=>{
 });
 test('la version du cache PWA est renouvelée et identifiable',()=>{
  const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
- assert.match(sw,/suivi-turf-v4-pwa-v4-24/);
+ assert.match(sw,/suivi-turf-v4-pwa-v4-25/);
 });
