@@ -1,0 +1,11 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const source=fs.readFileSync(require.resolve('../Suivi_Turf_Turbo_V4_Rapprochement.js'),'utf8');
+const context={window:{}};vm.runInNewContext(source,context);
+const api=context.window.TurfV4Reconcile;
+const base={date:'2026-12-28',track:'Bordeaux-Le Bouscat',meeting:2,raceNumber:2,discipline:'trot_attele',distanceM:2550,source:'LeTROT',runners:[{number:1,name:'IGLIANO DES IRIS',status:'unknown',jockey:null}]};
+test('module navigateur refuse une identité de course incomplète',()=>{assert.equal(api.sameRace(base,{...base,raceNumber:null}),false);});
+test('module navigateur enrichit un champ manquant sans modifier le statut',()=>{const incoming={...base,source:'Canalturf',runners:[{number:1,name:'Igliano des Iris',jockey:{value:'P. LERENARD',source:'Canalturf',status:'unverified'}}]};const r=api.reconcile(base,incoming);assert.equal(r.matched,true);assert.equal(r.race.runners[0].jockey.value,'P. LERENARD');assert.equal(r.race.runners[0].status,'unknown');});
+test('module navigateur conserve les contradictions',()=>{const incoming={...base,source:'Canalturf',runners:[{number:1,name:'IGLIANO DES IRIS',jockey:'AUTRE'}]};const r=api.reconcile(base,incoming);assert.equal(r.conflicts[0].type,'field_conflict');assert.equal(r.race.runners[0].jockey,null);});
