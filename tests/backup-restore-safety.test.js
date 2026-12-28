@@ -392,8 +392,9 @@ test('parcours complet sauvegarde JSON → restauration → fusion → stockage 
   const merged = Backup.mergeRaces(existingWithActive, normalized);
 
   assert.equal(merged.added, 1);
-  assert.equal(merged.duplicates, 1);
-  assert.equal(merged.conflicts, 0);
+  assert.equal(merged.duplicates, 0);
+  assert.equal(merged.conflicts, 1);
+  assert.equal(merged.conflictItems[0].reason, 'same_id_different_data');
   assert.deepEqual(merged.races.map(item => item.id), ['active-course', 'local-course', 'incoming-course']);
 
   // Écriture réelle avec snapshot, relecture et contrôle des données après persistance.
