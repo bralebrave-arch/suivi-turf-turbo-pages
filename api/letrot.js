@@ -84,8 +84,8 @@ function parsePage(html, url) {
       recentForm: music, record, earningsEur: gains, averageEarningsEur: averageGains,
       trainerOpinion: cleanText(cells[idx.opinion] || "") || null,
       odds: null,
-      provenance: Object.fromEntries(["jockey","trainer","shoeing","sexAge","distanceM","recentForm","record","earningsEur","averageEarningsEur"].map(k => [k, {
-        status: ({jockey:!people[0],trainer:!people[1],shoeing:!shoe,sexAge:!sexAge,distanceM:!numeric(cells[idx.distance])&&!distanceMatch,recentForm:!music.length,record:!record,earningsEur:gains==null,averageEarningsEur:averageGains==null})[k] ? "missing" : "unverified",
+      provenance: Object.fromEntries(["jockey","trainer","shoeing","sexAge","distanceM","recentForm","record","earningsEur","averageEarningsEur","trainerOpinion"].map(k => [k, {
+        status: ({jockey:!people[0],trainer:!people[1],shoeing:!shoe,sexAge:!sexAge,distanceM:!numeric(cells[idx.distance])&&!distanceMatch,recentForm:!music.length,record:!record,earningsEur:gains==null,averageEarningsEur:averageGains==null,trainerOpinion:!cleanText(cells[idx.opinion] || "")})[k] ? "missing" : "unverified",
         source:"LeTROT", sourceUrl:url.toString(), collectedAt,
         note:"Donnée extraite de la fiche officielle ; statut et actualité à confirmer avant validation."
       }]))
