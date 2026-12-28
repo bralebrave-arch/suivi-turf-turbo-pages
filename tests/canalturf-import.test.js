@@ -39,3 +39,17 @@ test('Canalturf conserve un partant lorsque des colonnes facultatives sont absen
 test('Canalturf refuse les URLs hors domaine autorisé', () => {
   assert.throws(() => validateUrl('https://example.com/pronostics-PMU/2026-12-28/vincennes/123_prix-test.html'), /Source refusée/);
 });
+
+test('Canalturf récupère jockey et entraîneur depuis des colonnes distinctes réordonnées', () => {
+  const result = parsePage(page(
+    ['Cheval','N°','Entraîneur','Cote PMU','Jockey','Poids'],
+    ['CHEVAL ORDRE','8','ENTRAINEUR TEST','4,5','JOCKEY TEST','60']
+  ), url);
+  const runner = result.race.runners[0];
+  assert.equal(runner.number, 8);
+  assert.equal(runner.name, 'CHEVAL ORDRE');
+  assert.equal(runner.trainer, 'ENTRAINEUR TEST');
+  assert.equal(runner.jockey, 'JOCKEY TEST');
+  assert.equal(runner.odds, 4.5);
+  assert.equal(runner.weightKg, 60);
+});
