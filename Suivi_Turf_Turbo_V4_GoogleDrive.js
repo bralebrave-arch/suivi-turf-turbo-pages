@@ -40,7 +40,7 @@ function createGoogleDriveBackup(options={}){
    const metadata=id?{}:{name:FILE_NAME,mimeType:'application/json',parents:['appDataFolder']};
    const boundary='turf_backup_'+Math.random().toString(36).slice(2);
    const body='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(backup)+'\r\n--'+boundary+'--';
-   const url=id?\` \${UPLOAD}/\${encodeURIComponent(id)}?uploadType=multipart&fields=id,name,modifiedTime,size\`:\`\${UPLOAD}?uploadType=multipart&fields=id,name,modifiedTime,size\`;
+   const url=id?UPLOAD+'/'+encodeURIComponent(id)+'?uploadType=multipart&fields=id,name,modifiedTime,size':UPLOAD+'?uploadType=multipart&fields=id,name,modifiedTime,size';
    const method=id?'PATCH':'POST';
    const res=await checked(await fetcher(url,{method,headers:{...auth(),'Content-Type':'multipart/related; boundary='+boundary},body}),'Envoi de la sauvegarde vers Google Drive impossible');
    const file=await res.json();if(!file.id)throw new Error('Google Drive n’a pas confirmé l’identifiant du fichier sauvegardé.');setFileId(file.id);
@@ -54,7 +54,7 @@ function createGoogleDriveBackup(options={}){
  async function downloadBackup(){
   requireFetch();
   async function read(id){
-   const res=await checked(await fetcher(\` \${API}/files/\${encodeURIComponent(id)}?alt=media\`,{headers:auth()}),'Téléchargement de la sauvegarde Drive impossible');
+   const res=await checked(await fetcher(API+'/files/'+encodeURIComponent(id)+'?alt=media',{headers:auth()}),'Téléchargement de la sauvegarde Drive impossible');
    const data=await res.json();const check=validateBackup(data);if(!check?.valid)throw new Error('La sauvegarde téléchargée est invalide : '+(check?.reason||'format inconnu'));
    setFileId(id);return data;
   }
