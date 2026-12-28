@@ -143,6 +143,7 @@ function renderSaved(){let list=[];try{list=getSaved();}catch(err){$('savedList'
 restoreRaceDraft();
 renderSaved();
 renderLearningSummary();
+window.addEventListener('turfv4:import-letrot', event => { try { if (current && !window.confirm('Une course est actuellement ouverte. Confirmer son remplacement ? Les modifications non enregistrées seront perdues.')) return; importObject(event.detail); show('Import officiel LeTROT transféré. Les données restent à contrôler : vérifie les chevaux, statuts, musique et informations manquantes avant analyse.','warn'); } catch (err) { show('Transfert LeTROT impossible : '+err.message,'bad'); } });
 window.addEventListener('turfv4:import-canalturf', event => { try { if (current && !window.confirm('Une course est actuellement ouverte. Confirmer son remplacement ? Les modifications non enregistrées seront perdues.')) return; importObject(event.detail); show('Import Canalturf transféré. Les données restent non vérifiées : contrôle les partants, les statuts et les champs manquants avant analyse.','warn'); } catch (err) { show('Transfert Canalturf impossible : '+err.message,'bad'); } });
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
