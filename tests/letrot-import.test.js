@@ -28,3 +28,19 @@ test('LeTROT signale un import partiel si le nombre extrait diffère du nombre a
  assert.equal(result.importedCount,13); assert.equal(result.race.collectionStatus,'partial');
  assert.match(result.warnings.join(' '),/diffère du nombre annoncé/);
 });
+const Core = require('../Suivi_Turf_Turbo_V4_Noyau_Donnees');
+
+test('LeTROT conserve les champs spécifiques et leur provenance après normalisation V4',()=>{
+ const imported=parsePage(officialFixture(),url).race;
+ const normalized=Core.normalizeRace(imported);
+ const horse=normalized.runners[0];
+ for(const key of ['shoeing','sexAge','distanceM','record','earningsEur','averageEarningsEur','trainerOpinion']){
+  assert.ok(horse[key] && Object.prototype.hasOwnProperty.call(horse[key],'value'),key+' doit être normalisé');
+  assert.equal(horse[key].source,'LeTROT',key+' doit conserver sa source');
+  assert.ok(horse[key].sourceUrl,key+' doit conserver son URL source');
+  assert.ok(horse[key].collectedAt,key+' doit conserver sa date de collecte');
+ }
+ const summary=Core.summarizeSources(normalized);
+ assert.ok(summary.counts.unverified>0);
+ assert.ok(summary.sourceUrls.includes(url));
+});
