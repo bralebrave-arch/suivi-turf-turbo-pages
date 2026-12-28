@@ -130,7 +130,7 @@ function reconstructPage(textContent,options={}){
    if(weightToken)weight=weightToken.str.replace(/\.?kg$/i,'').replace(',','.');
   }
   if(name.length<2)continue;
-  if(!/^\\d{1,2}(?:\\.\\d)?$/.test(weight))weight='';
+  if(!/^\d{1,2}(?:\.\d)?$/.test(weight))weight='';
   cells[7]=weight;
   rows.push({number,cells});
  }
