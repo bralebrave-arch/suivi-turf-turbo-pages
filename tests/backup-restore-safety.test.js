@@ -255,7 +255,7 @@ test('l’import normalisé restitue chevaux, performances, pronostics, arrivée
 
 
 test('la restauration conserve la source et la fraîcheur de collecte de la course', () => {
-  const collectedAt = '2026-12-28T09:30:00.000Z';
+  const collectedAt = new Date().toISOString();
   const original = race('restore-source-metadata', {
     source: 'PMU',
     sourceUrl: 'https://www.pmu.fr/course/test',
