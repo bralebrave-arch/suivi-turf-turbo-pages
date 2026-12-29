@@ -16,7 +16,7 @@ test('cinq courses distinctes déclenchent une proposition, sans sortir des born
   const result = Evaluation.summarize(rows)[0];
   assert.equal(result.races, 5);
   assert.equal(result.averageArrivalCoverage, 60);
-  assert.equal(result.weightAdjustment, 1.02);
+  assert.equal(result.weightAdjustment, 1.03);
 });
 
 test('la déduplication est indépendante pour chaque expert', () => {
@@ -61,8 +61,8 @@ test('les résultats restent bornés à 0,85 et 1,15', () => {
   const make = coverage => Array.from({ length: 5 }, (_, i) =>
     row('r' + i, `2026-12-2${i}T12:00:00Z`, [expert('conseil', coverage)])
   );
-  assert.equal(Evaluation.summarize(make(0))[0].weightAdjustment, 0.9);
-  assert.equal(Evaluation.summarize(make(100))[0].weightAdjustment, 1.1);
+  assert.equal(Evaluation.summarize(make(0))[0].weightAdjustment, 0.85);
+  assert.equal(Evaluation.summarize(make(100))[0].weightAdjustment, 1.15);
 });
 
 test('deux courses différentes le même jour restent deux courses distinctes', () => {
