@@ -145,3 +145,22 @@ test('évalue séparément le pronostic initial, les deux combinaisons et le fin
   assert.equal(summary.find(x=>x.id==='initial5').races,1);
   assert.equal(summary.find(x=>x.id==='balanced5').top7Hits,4);
 });
+
+test('le bilan historique du Prix Ténor de Baune distingue les sélections sans inventer les rapports experts', () => {
+  const fixture = require('./fixtures/prix-tenor-de-baune-2026-12-27.json');
+  const race = fixture.races[0];
+  const summary = Evaluation.summarizeBaselines(race.expertEvaluations);
+  const byId = Object.fromEntries(summary.map(x => [x.id, x]));
+  assert.equal(fixture.raceCount, 1);
+  assert.deepEqual(race.officialArrival, [4,18,7,8,11,14,13]);
+  assert.equal(race.expertPredictions[0].reports.length, 0);
+  assert.equal(race.expertEvaluations[0].learningEligible, false);
+  assert.equal(byId.initial5.top5Hits, 3);
+  assert.equal(byId.initial5.top7Hits, 3);
+  assert.equal(byId.balanced5.top5Hits, 3);
+  assert.equal(byId.balanced5.top7Hits, 4);
+  assert.equal(byId.offensive5.top5Hits, 3);
+  assert.equal(byId.offensive5.top7Hits, 3);
+  assert.equal(byId.selection7.top5Hits, 3);
+  assert.equal(byId.selection7.top7Hits, 4);
+});
