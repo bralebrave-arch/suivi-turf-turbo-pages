@@ -112,3 +112,12 @@ test('le bilan cumulatif ne compte qu’une seule évaluation par course et reti
   assert.equal(result[0].top5Hits,7);
   assert.equal(result[0].winnersFound,1);
 });
+
+
+test('la proposition de pondération utilise toute la plage 0,85–1,15 après cinq courses distinctes', () => {
+  const makeRows = coverage => Array.from({ length: 5 }, (_, i) => row('calibration-' + i, '2026-12-' + String(20 + i) + 'T12:00:00Z', coverage, false));
+  const low = Evaluation.summarize(makeRows(0));
+  const high = Evaluation.summarize(makeRows(100));
+  assert.equal(low[0].weightAdjustment, 0.85);
+  assert.equal(high[0].weightAdjustment, 1.15);
+});
