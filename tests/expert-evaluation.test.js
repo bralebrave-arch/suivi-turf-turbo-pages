@@ -121,3 +121,27 @@ test('la proposition de pondération utilise toute la plage 0,85–1,15 après c
   assert.equal(low[0].weightAdjustment, 0.85);
   assert.equal(high[0].weightAdjustment, 1.15);
 });
+
+test('évalue séparément le pronostic initial, les deux combinaisons et le final à 7 du 27 décembre 2026', () => {
+  const prediction = {
+    runnerNumbers: Array.from({length:18}, (_,i)=>i+1),
+    reports: [],
+    initial5: [8,4,18,17,15],
+    balanced5: [8,4,18,15,13],
+    offensive5: [4,8,17,16,7],
+    selection7: [8,4,18,17,15,16,13]
+  };
+  const result = Evaluation.evaluate(prediction, [4,18,7,8,11,14,13]);
+  const byId = Object.fromEntries(result.baselineResults.map(x=>[x.id,x]));
+  assert.equal(byId.initial5.top5Hits,3);
+  assert.equal(byId.initial5.top7Hits,3);
+  assert.equal(byId.balanced5.top5Hits,3);
+  assert.equal(byId.balanced5.top7Hits,4);
+  assert.equal(byId.offensive5.top5Hits,3);
+  assert.equal(byId.offensive5.top7Hits,3);
+  assert.equal(byId.selection7.top5Hits,3);
+  assert.equal(byId.selection7.top7Hits,4);
+  const summary = Evaluation.summarizeBaselines([{raceId:'tenor-baune-2026-12-27',evaluatedAt:'2026-12-27T20:00:00Z',baselineResults:result.baselineResults}]);
+  assert.equal(summary.find(x=>x.id==='initial5').races,1);
+  assert.equal(summary.find(x=>x.id==='balanced5').top7Hits,4);
+});
