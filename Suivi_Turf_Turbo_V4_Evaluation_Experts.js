@@ -61,7 +61,7 @@ function summarize(evaluations){
   x.races=distinct.length;
   distinct.forEach(r=>{x.top5Hits+=r.top5Hits||0;x.top7Hits+=r.top7Hits||0;x.winnersFound+=r.winnerFound?1:0;x.coverageTotal+=r.arrivalCoverage||0;});
   const averageArrivalCoverage=Math.round(x.coverageTotal/x.races*10)/10;
-  return {id:x.id,name:x.name,races:x.races,top5Hits:x.top5Hits,top7Hits:x.top7Hits,winnersFound:x.winnersFound,averageArrivalCoverage,weightAdjustment:x.races<5?1:Math.max(.85,Math.min(1.15,1+(averageArrivalCoverage-50)/500))};
+  return {id:x.id,name:x.name,races:x.races,top5Hits:x.top5Hits,top7Hits:x.top7Hits,winnersFound:x.winnersFound,averageArrivalCoverage,weightAdjustment:x.races<5?1:Math.round(Math.max(.85,Math.min(1.15,.85+(averageArrivalCoverage/100)*.30))*1000)/1000};
  });
 }
 
