@@ -432,3 +432,24 @@ test('parcours complet sauvegarde JSON → restauration → fusion → stockage 
   assert.deepEqual(restoredActive.runners[0].historicalPerformances, activeUnsaved.runners[0].historicalPerformances);
   assert.ok(values.has('snapshot'), 'la copie de sécurité locale doit exister avant la nouvelle écriture');
 });
+
+test('l’import historique Ténor de Baune est compatible avec la restauration JSON sans écraser les courses locales', () => {
+  const fixture = require('./fixtures/prix-tenor-de-baune-2026-12-27.json');
+  const payload = JSON.parse(JSON.stringify(fixture));
+  assert.deepEqual(Backup.validateBackup(payload), { valid: true, count: 1 });
+  const imported = Backup.normalizeImportedRaces(payload, Core.normalizeRace);
+  assert.equal(imported.length, 1);
+  assert.deepEqual(imported[0].officialArrival, [4,18,7,8,11,14,13]);
+  assert.equal(imported[0].expertPredictions[0].initial5.length, 5);
+  assert.equal(imported[0].expertEvaluations[0].historicalImport, true);
+  const existing = [race('existing-local', { officialArrival: [1,2,3], expertPredictions: [{ id: 'keep-this', selection5: [1,2,3,4,5] }] })];
+  const first = Backup.mergeRaces(existing, imported);
+  assert.equal(first.added, 1);
+  assert.equal(first.conflicts, 0);
+  assert.deepEqual(first.races[0], existing[0]);
+  const second = Backup.mergeRaces(first.races, imported);
+  assert.equal(second.added, 0);
+  assert.equal(second.duplicates, 1);
+  assert.equal(second.conflicts, 0);
+  assert.deepEqual(second.races[0], existing[0]);
+});
