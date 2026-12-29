@@ -1,0 +1,195 @@
+{
+  "app": "Suivi Turf Turbo V4",
+  "backupSchema": 1,
+  "createdAt": "2026-12-29T00:00:00.000Z",
+  "raceCount": 1,
+  "races": [
+    {
+      "id": "historical-prix-tenor-de-baune-2026-12-27",
+      "raceName": "Prix Ténor de Baune – Amérique Races Q4",
+      "date": "2026-12-27",
+      "track": "Paris-Vincennes",
+      "discipline": "trot_attele",
+      "distanceM": 2700,
+      "runners": [],
+      "source": "Arrivée recoupée Canalturf / ZEturf ; pronostics issus de l’historique de conversation",
+      "collectionStatus": "manual",
+      "officialArrival": [
+        4,
+        18,
+        7,
+        8,
+        11,
+        14,
+        13
+      ],
+      "expertPredictions": [
+        {
+          "id": "prediction-tenor-baune-2026-12-27-historical",
+          "capturedAt": "2026-12-27T00:00:00.000Z",
+          "runnerNumbers": [],
+          "reports": [],
+          "initial5": [
+            8,
+            4,
+            18,
+            17,
+            15
+          ],
+          "balanced5": [
+            8,
+            4,
+            18,
+            15,
+            13
+          ],
+          "offensive5": [
+            4,
+            8,
+            17,
+            16,
+            7
+          ],
+          "selection7": [
+            8,
+            4,
+            18,
+            17,
+            15,
+            16,
+            13
+          ]
+        }
+      ],
+      "expertEvaluations": [
+        {
+          "predictionId": "prediction-tenor-baune-2026-12-27-historical",
+          "raceId": "historical-prix-tenor-de-baune-2026-12-27",
+          "raceName": "Prix Ténor de Baune – Amérique Races Q4",
+          "raceDate": "2026-12-27",
+          "evaluatedAt": "2026-12-29T00:00:00.000Z",
+          "officialArrival": [
+            4,
+            18,
+            7,
+            8,
+            11,
+            14,
+            13
+          ],
+          "expertResults": [],
+          "baselineResults": [
+            {
+              "id": "initial5",
+              "name": "Pronostic initial à 5",
+              "picks": [
+                8,
+                4,
+                18,
+                17,
+                15
+              ],
+              "top5Hits": 3,
+              "top7Hits": 3,
+              "top5Found": [
+                8,
+                4,
+                18
+              ],
+              "top7Found": [
+                8,
+                4,
+                18
+              ],
+              "winnerFound": false,
+              "arrivalCoverage": 60
+            },
+            {
+              "id": "balanced5",
+              "name": "Combinaison équilibrée à 5",
+              "picks": [
+                8,
+                4,
+                18,
+                15,
+                13
+              ],
+              "top5Hits": 3,
+              "top7Hits": 4,
+              "top5Found": [
+                8,
+                4,
+                18
+              ],
+              "top7Found": [
+                8,
+                4,
+                18,
+                13
+              ],
+              "winnerFound": false,
+              "arrivalCoverage": 80
+            },
+            {
+              "id": "offensive5",
+              "name": "Combinaison offensive à 5",
+              "picks": [
+                4,
+                8,
+                17,
+                16,
+                7
+              ],
+              "top5Hits": 3,
+              "top7Hits": 3,
+              "top5Found": [
+                4,
+                8,
+                7
+              ],
+              "top7Found": [
+                4,
+                8,
+                7
+              ],
+              "winnerFound": true,
+              "arrivalCoverage": 60
+            },
+            {
+              "id": "selection7",
+              "name": "Combinaison finale à 7",
+              "picks": [
+                8,
+                4,
+                18,
+                17,
+                15,
+                16,
+                13
+              ],
+              "top5Hits": 3,
+              "top7Hits": 4,
+              "top5Found": [
+                8,
+                4,
+                18
+              ],
+              "top7Found": [
+                8,
+                4,
+                18,
+                13
+              ],
+              "winnerFound": false,
+              "arrivalCoverage": 57
+            }
+          ],
+          "method": "Comparaison historique des sélections conservées avec les sept premiers de l’arrivée officielle.",
+          "learningEligible": false,
+          "historicalImport": true,
+          "note": "Import historique limité aux pronostics et à l’arrivée disponibles. Aucun partant détaillé ni rapport individuel des sept perspectives n’a été inventé."
+        }
+      ]
+    }
+  ]
+}
