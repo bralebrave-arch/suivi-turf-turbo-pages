@@ -16,3 +16,12 @@ test('la version du cache PWA est renouvelée et identifiable',()=>{
  const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
  assert.match(sw,/suivi-turf-v4-pwa-v4-25/);
 });
+
+test('le fichier historique Ténor est accessible depuis la section restauration et précaché',()=>{
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+ const file='tests/fixtures/prix-tenor-de-baune-2026-12-27.json';
+ assert.ok(html.includes('./'+file),'Lien de téléchargement historique absent');
+ assert.ok(sw.includes('./'+file),'Fichier historique absent du précache PWA');
+ assert.ok(fs.existsSync(path.join(root,file)),'Fichier historique absent du dépôt');
+});
