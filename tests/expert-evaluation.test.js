@@ -156,10 +156,10 @@ test('le bilan historique du Prix Ténor de Baune distingue les sélections sans
   assert.equal(race.expertPredictions[0].reports.length, 0);
   assert.equal(race.expertEvaluations[0].learningEligible, false);
   assert.equal(byId.initial5.top5Hits, 3);
-  assert.equal(byId.initial5.winnerFound, true);
-  assert.equal(byId.balanced5.winnerFound, true);
-  assert.equal(byId.offensive5.winnerFound, true);
-  assert.equal(byId.selection7.winnerFound, true);
+  assert.equal(byId.initial5.winnersFound, 1);
+  assert.equal(byId.balanced5.winnersFound, 1);
+  assert.equal(byId.offensive5.winnersFound, 1);
+  assert.equal(byId.selection7.winnersFound, 1);
   assert.equal(byId.initial5.top7Hits, 3);
   assert.equal(byId.balanced5.top5Hits, 3);
   assert.equal(byId.balanced5.top7Hits, 4);
