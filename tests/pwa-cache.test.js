@@ -14,7 +14,7 @@ test('le cache PWA inclut tous les scripts locaux chargés par index.html',()=>{
 });
 test('la version du cache PWA est renouvelée et identifiable',()=>{
  const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
- assert.match(sw,/suivi-turf-v4-pwa-v4-25/);
+ assert.match(sw,/suivi-turf-v4-pwa-v4-26/);
 });
 
 test('le fichier historique Ténor est accessible depuis la section restauration et précaché',()=>{
