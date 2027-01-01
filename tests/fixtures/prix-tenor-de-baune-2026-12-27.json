@@ -189,7 +189,8 @@
           "historicalImport": true,
           "note": "Import historique limité aux pronostics et à l’arrivée disponibles. Aucun partant détaillé ni rapport individuel des sept perspectives n’a été inventé."
         }
-      ]
+      ],
+      "historicalImport": true
     }
   ]
 }
