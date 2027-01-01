@@ -453,3 +453,24 @@ test('l’import historique Ténor de Baune est compatible avec la restauration 
   assert.equal(second.conflicts, 0);
   assert.deepEqual(second.races[0], existing[0]);
 });
+
+test('une archive historique documentée sans partants est acceptée mais ne devient pas analysable', () => {
+  const historical = race('historical-only', {
+    runners: [],
+    historicalImport: true,
+    officialArrival: [4, 18, 7, 8, 11, 14, 13],
+    expertPredictions: [{ initial5: [8, 4, 18, 17, 15] }],
+    expertEvaluations: [{ historicalImport: true, learningEligible: false, baselineResults: [] }]
+  });
+  const payload = Backup.buildBackup([historical]);
+  assert.deepEqual(Backup.validateBackup(payload), { valid: true, count: 1 });
+  const restored = Backup.normalizeImportedRaces(payload, Core.normalizeRace)[0];
+  assert.deepEqual(restored.runners, []);
+  assert.deepEqual(restored.officialArrival, historical.officialArrival);
+  assert.equal(restored.historicalImport, true);
+});
+
+test('une course sans partants et sans marqueur historique explicite reste refusée', () => {
+  const payload = Backup.buildBackup([race('empty-not-historical', { runners: [], officialArrival: [1, 2, 3] })]);
+  assert.equal(Backup.validateBackup(payload).valid, false);
+});
