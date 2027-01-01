@@ -9,7 +9,10 @@ function validateBackup(data){
  if(data.raceCount!==undefined&&data.raceCount!==data.races.length) return {valid:false,reason:'Le nombre de courses annoncé ne correspond pas au contenu du fichier.'};
  const ids=new Set();
  for(const r of data.races){
-  if(!r||typeof r!=='object'||!Array.isArray(r.runners)||!r.id) return {valid:false,reason:'Une course de la sauvegarde est invalide, sans identifiant ou ne contient pas de partants.'};
+  if(!r||typeof r!=='object'||!Array.isArray(r.runners)||!r.id) return {valid:false,reason:'Une course de la sauvegarde est invalide ou sans identifiant.'};
+  // Une archive historique sans partants détaillés est admise uniquement si l'arrivée et les pronostics sont conservés.
+  const historicalOnly=r.historicalImport===true&&r.runners.length===0&&Array.isArray(r.officialArrival)&&r.officialArrival.length>0&&r.officialArrival.every(n=>Number.isInteger(n)&&n>0)&&new Set(r.officialArrival).size===r.officialArrival.length&&Array.isArray(r.expertPredictions)&&r.expertPredictions.length>0;
+  if(r.runners.length===0&&!historicalOnly)return {valid:false,reason:'Une course sans partants détaillés doit répondre aux critères d’archive historique documentée.'};
   const id=String(r.id);if(ids.has(id))return {valid:false,reason:'La sauvegarde contient plusieurs courses avec le même identifiant.'};ids.add(id);
  }
  return {valid:true,count:data.races.length};
