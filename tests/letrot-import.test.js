@@ -55,3 +55,12 @@ test('LeTROT ne déclare pas complet un import sans nombre officiel de partants'
  assert.equal(result.race.collectionStatus,'unknown');
  assert.match(result.warnings.join(' '),/statuts restent à confirmer/);
 });
+
+test('LeTROT distingue explicitement attelé et monté sans inventer la discipline',()=>{
+ const unknown=parsePage(officialFixture(),url);
+ const attele=parsePage(officialFixture().replace('Course D - 13 partants','Course D - Attelé - 13 partants'),url);
+ const monte=parsePage(officialFixture().replace('Course D - 13 partants','Course D - Monté - 13 partants'),url);
+ assert.equal(unknown.race.discipline,null);
+ assert.equal(attele.race.discipline,'trot_attele');
+ assert.equal(monte.race.discipline,'trot_monte');
+});
