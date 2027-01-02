@@ -37,6 +37,8 @@ function parsePage(html, url) {
   const titleMatch = title.match(/C(\d+)\s*([\s\S]*)/i);
   const raceName = (titleMatch?.[2] || title).trim();
   const infoText = cleanText((clean.match(/<race-information\b[^>]*>([\s\S]*?)<\/race-information>/i) || [])[1] || "");
+  const disciplineMatch = infoText.match(/\b(attelé|attele|monté|monte)\b/i);
+  const discipline = disciplineMatch ? (/mont/i.test(disciplineMatch[1]) ? "trot_monte" : "trot_attele") : null;
   const countMatch = infoText.match(/(\d+)\s*partants/i);
   const distanceMatch = infoText.match(/(\d{3,4})\s*m\b/i);
   const prizeMatch = infoText.match(/([\d\s]+)\s*€/);
@@ -98,7 +100,7 @@ function parsePage(html, url) {
     race: {
       raceName, date, track: venue.includes("BORDEAUX") ? "Bordeaux-Le Bouscat" : venue,
       meeting: Number(meetingMatch?.[1]) || null, raceNumber: Number(titleMatch?.[1]) || null, raceCode,
-      discipline: "trot_attele", distanceM: numeric(distanceMatch?.[1]),
+      discipline, distanceM: numeric(distanceMatch?.[1]),
       prizeEur: numeric(prizeMatch?.[1]?.replace(/\s/g,"")), expectedRunners: expected,
       source:"LeTROT", sourceUrl:url.toString(), collectedAt,
       collectionStatus: expected == null ? "unknown" : expected !== runners.length ? "partial" : "complete",
