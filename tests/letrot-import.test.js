@@ -47,3 +47,11 @@ test('LeTROT conserve les champs spécifiques et leur provenance après normalis
  assert.equal(normalized.expectedRunners,13);
  assert.equal(normalized.prizeEur,29000);
 });
+
+test('LeTROT ne déclare pas complet un import sans nombre officiel de partants',()=>{
+ const result=parsePage(officialFixture().replace('13 partants','Course D'),url);
+ assert.equal(result.importedCount,13);
+ assert.equal(result.race.expectedRunners,null);
+ assert.equal(result.race.collectionStatus,'unknown');
+ assert.match(result.warnings.join(' '),/statuts restent à confirmer/);
+});
