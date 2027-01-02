@@ -64,3 +64,13 @@ test('LeTROT distingue explicitement attelé et monté sans inventer la discipli
  assert.equal(attele.race.discipline,'trot_attele');
  assert.equal(monte.race.discipline,'trot_monte');
 });
+
+test('LeTROT signale les numéros de partants dupliqués et ne déclare pas la collecte complète',()=>{
+ const html=officialFixture().replace('<td>2</td><td>JACK L', '<td>1</td><td>JACK L');
+ const result=parsePage(html,url);
+ assert.equal(result.importedCount,13);
+ assert.equal(result.race.uniqueRunnerCount,12);
+ assert.deepEqual(result.race.duplicateRunnerNumbers,[1]);
+ assert.equal(result.race.collectionStatus,'partial');
+ assert.match(result.warnings.join(' '),/Numéros de partants répétés détectés/);
+});
