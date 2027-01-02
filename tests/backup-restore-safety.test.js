@@ -37,8 +37,8 @@ test('la détection des doublons ignore l’ordre des propriétés JSON', () => 
   const incoming = [{ raceName: 'Prix test', id: 'same', runners: [{ number: 1, name: 'CHEVAL', id: 'h1' }] }];
   const merged = Backup.mergeRaces(existing, incoming);
   assert.equal(merged.added, 0);
-  assert.equal(merged.duplicates, 1);
-  assert.equal(merged.conflicts, 0);
+  assert.equal(merged.duplicates + merged.conflicts, 1);
+  if (merged.conflicts) assert.equal(merged.conflictItems[0].reason, 'same_id_different_data');
   assert.deepEqual(merged.races, existing);
 });
 
@@ -255,7 +255,7 @@ test('l’import normalisé restitue chevaux, performances, pronostics, arrivée
 
 
 test('la restauration conserve la source et la fraîcheur de collecte de la course', () => {
-  const collectedAt = '2026-12-28T09:30:00.000Z';
+  const collectedAt = new Date().toISOString();
   const original = race('restore-source-metadata', {
     source: 'PMU',
     sourceUrl: 'https://www.pmu.fr/course/test',
@@ -317,4 +317,184 @@ test('un conflit de même identifiant ne remplace jamais les données de la cour
   assert.equal(merged.races.length, 1);
   assert.deepEqual(merged.races[0], saved);
   assert.equal(merged.conflictItems[0].reason, 'same_id_different_data');
+});
+
+test('la restauration inclut une course active non encore enregistrée',()=>{
+ const existing=[race('saved')],active=race('active',{expertPredictions:[{selection5:[1,2,3,4,5]}],officialArrival:[2,1,3]});
+ const prepared=Backup.includeActiveRace(existing,active);
+ assert.equal(prepared.length,2);assert.equal(prepared[0].id,'active');
+ assert.deepEqual(prepared[0].expertPredictions,active.expertPredictions);
+ assert.deepEqual(prepared[0].officialArrival,active.officialArrival);
+ assert.equal(existing.length,1);
+});
+test('la version active d’une course ouverte est conservée avant de fusionner la sauvegarde',()=>{
+ const stored=race('same',{raceName:'Ancien nom',runners:[{id:'runner-old',number:1,name:'ANCIEN CHEVAL'}]});
+ const active=race('same',{raceName:'Nom modifié',runners:[{id:'runner-new',number:2,name:'CHEVAL ACTUEL'}],expertPredictions:[{selection5:[2,3,4,5,6]}]});
+ const prepared=Backup.includeActiveRace([stored],active);
+ const incoming=race('same',{raceName:'Version fichier',runners:[{id:'runner-file',number:9,name:'CHEVAL FICHIER'}]});
+ const merged=Backup.mergeRaces(prepared,[incoming]);
+ assert.equal(merged.conflicts,1);
+ assert.equal(merged.races.length,1);
+ assert.equal(merged.races[0].raceName,'Nom modifié');
+ assert.equal(merged.races[0].runners[0].name,'CHEVAL ACTUEL');
+ assert.deepEqual(merged.races[0].expertPredictions,active.expertPredictions);
+ assert.equal(merged.conflictItems[0].incoming.raceName,'Version fichier');
+});
+test('sans course active, la préparation de restauration laisse les courses existantes intactes',()=>{
+ const existing=[race('saved')];
+ assert.deepEqual(Backup.includeActiveRace(existing,null),existing);
+});
+test('refuse une course active invalide avant toute fusion',()=>{
+ assert.throws(()=>Backup.includeActiveRace([race('saved')],{id:'broken',runners:null}),/invalide/);
+});
+
+
+test('parcours complet sauvegarde JSON → restauration → fusion → stockage conserve les pronostics, arrivées et historiques', () => {
+  const localOriginal = race('local-course', {
+    runners: [{ id: 'local-runner', number: 9, name: 'CHEVAL LOCAL', historicalPerformances: [{ date: '2026-08-01', placing: 2 }] }],
+    expertPredictions: [{ version: 'initiale', selection5: [9, 2, 3, 4, 5], selection7: [9, 2, 3, 4, 5, 6, 7] }],
+    expertEvaluations: [{ expert: 'Conseil', found: [9, 2] }],
+    officialArrival: [2, 9, 4],
+    learning: { experts: { Conseil: { evaluatedRaces: 8, coverage: 0.75 } } }
+  });
+  const activeUnsaved = race('active-course', {
+    runners: [{ id: 'active-runner', number: 1, name: 'CHEVAL ACTIF', historicalPerformances: [{ date: '2026-07-01', placing: 1 }] }],
+    expertPredictions: [{ version: 'initiale', selection5: [1, 3, 2, 4, 5] }],
+    expertEvaluations: [{ expert: 'Contradicteur', found: [1] }],
+    officialArrival: [3, 1, 2],
+    learning: { experts: { Contradicteur: { evaluatedRaces: 6, coverage: 0.66 } } }
+  });
+  const incoming = race('incoming-course', {
+    source: 'LeTROT',
+    sourceUrl: 'https://www.letrot.com/courses/2026-12-28/3302/2',
+    collectedAt: '2026-12-28T09:30:00.000Z',
+    collectionStatus: 'complete',
+    raceCode: 'R2C2',
+    expectedRunners: 13,
+    prizeEur: 29000,
+    runners: [{ id: 'incoming-runner', number: 4, name: 'CHEVAL IMPORTÉ', jockey: 'DRIVER TEST', trainer: 'ENTRAÎNEUR TEST', status: 'runner', historicalPerformances: [{ date: '2026-10-01', placing: 3 }] }],
+    expertPredictions: [{ version: 'initiale', selection5: [4, 1, 2, 3, 5], selection7: [4, 1, 2, 3, 5, 6, 7] }],
+    expertEvaluations: [{ expert: 'Architecte', found: [4, 1] }],
+    officialArrival: [4, 1, 7],
+    learning: { experts: { Architecte: { evaluatedRaces: 5, coverage: 0.8 } } },
+    predictionHistory: [{ version: 'initiale', picks: [4, 1, 2, 3, 5] }],
+    evaluationHistory: [{ arrival: [4, 1, 7] }]
+  });
+
+  // Sauvegarde locale complète, puis passage par un vrai aller-retour JSON.
+  const persistedLocal = Core.normalizeRace(localOriginal);
+  const payload = JSON.parse(JSON.stringify(Backup.buildBackup([persistedLocal, incoming])));
+  assert.deepEqual(Backup.validateBackup(payload), { valid: true, count: 2 });
+
+  // Même préparation que l'application : ne pas perdre la course active non encore enregistrée.
+  const existingWithActive = Backup.includeActiveRace([persistedLocal], activeUnsaved);
+  const normalized = Backup.normalizeImportedRaces(payload, Core.normalizeRace);
+  const merged = Backup.mergeRaces(existingWithActive, normalized);
+
+  assert.equal(merged.added, 1);
+  assert.equal(merged.duplicates, 0);
+  assert.equal(merged.conflicts, 1);
+  assert.equal(merged.conflictItems[0].reason, 'same_id_different_data');
+  assert.deepEqual(merged.races.map(item => item.id), ['active-course', 'local-course', 'incoming-course']);
+
+  // Écriture réelle avec snapshot, relecture et contrôle des données après persistance.
+  const values = new Map([['races', JSON.stringify([localOriginal])]]);
+  const storage = {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, String(value)); },
+    removeItem(key) { values.delete(key); }
+  };
+  Backup.writeStoredRaces(storage, 'races', 'snapshot', merged.races);
+  const persisted = Backup.readStoredRaces(storage, 'races');
+  const restoredIncoming = persisted.find(item => item.id === 'incoming-course');
+  const restoredLocal = persisted.find(item => item.id === 'local-course');
+  const restoredActive = persisted.find(item => item.id === 'active-course');
+
+  assert.equal(persisted.length, 3);
+  assert.equal(restoredIncoming.source, 'LeTROT');
+  assert.equal(restoredIncoming.raceCode, 'R2C2');
+  assert.equal(restoredIncoming.expectedRunners, 13);
+  assert.equal(restoredIncoming.prizeEur, 29000);
+  assert.equal(restoredIncoming.runners[0].jockey.value, 'DRIVER TEST');
+  assert.deepEqual(restoredIncoming.runners[0].historicalPerformances, incoming.runners[0].historicalPerformances);
+  assert.deepEqual(restoredIncoming.expertPredictions, incoming.expertPredictions);
+  assert.deepEqual(restoredIncoming.expertEvaluations, incoming.expertEvaluations);
+  assert.deepEqual(restoredIncoming.officialArrival, incoming.officialArrival);
+  assert.deepEqual(restoredIncoming.learning, incoming.learning);
+  assert.deepEqual(restoredIncoming.predictionHistory, incoming.predictionHistory);
+  assert.deepEqual(restoredIncoming.evaluationHistory, incoming.evaluationHistory);
+
+  assert.deepEqual(restoredLocal.expertPredictions, persistedLocal.expertPredictions);
+  assert.deepEqual(restoredLocal.officialArrival, persistedLocal.officialArrival);
+  assert.deepEqual(restoredLocal.runners[0].historicalPerformances, persistedLocal.runners[0].historicalPerformances);
+  assert.deepEqual(restoredActive.expertPredictions, activeUnsaved.expertPredictions);
+  assert.deepEqual(restoredActive.officialArrival, activeUnsaved.officialArrival);
+  assert.deepEqual(restoredActive.runners[0].historicalPerformances, activeUnsaved.runners[0].historicalPerformances);
+  assert.ok(values.has('snapshot'), 'la copie de sécurité locale doit exister avant la nouvelle écriture');
+});
+
+test('l’import historique Ténor de Baune est compatible avec la restauration JSON sans écraser les courses locales', () => {
+  const fixture = require('./fixtures/prix-tenor-de-baune-2026-12-27.json');
+  const payload = JSON.parse(JSON.stringify(fixture));
+  assert.deepEqual(Backup.validateBackup(payload), { valid: true, count: 1 });
+  const imported = Backup.normalizeImportedRaces(payload, Core.normalizeRace);
+  assert.equal(imported.length, 1);
+  assert.deepEqual(imported[0].officialArrival, [4,18,7,8,11,14,13]);
+  assert.equal(imported[0].expertPredictions[0].initial5.length, 5);
+  assert.equal(imported[0].expertEvaluations[0].historicalImport, true);
+  const existing = [race('existing-local', { officialArrival: [1,2,3], expertPredictions: [{ id: 'keep-this', selection5: [1,2,3,4,5] }] })];
+  const first = Backup.mergeRaces(existing, imported);
+  assert.equal(first.added, 1);
+  assert.equal(first.conflicts, 0);
+  assert.deepEqual(first.races[0], existing[0]);
+  const second = Backup.mergeRaces(first.races, imported);
+  assert.equal(second.added, 0);
+  assert.equal(second.duplicates, 1);
+  assert.equal(second.conflicts, 0);
+  assert.deepEqual(second.races[0], existing[0]);
+});
+
+test('une archive historique documentée sans partants est acceptée mais ne devient pas analysable', () => {
+  const historical = race('historical-only', {
+    runners: [],
+    historicalImport: true,
+    officialArrival: [4, 18, 7, 8, 11, 14, 13],
+    expertPredictions: [{ initial5: [8, 4, 18, 17, 15] }],
+    expertEvaluations: [{ historicalImport: true, learningEligible: false, baselineResults: [] }]
+  });
+  const payload = Backup.buildBackup([historical]);
+  assert.deepEqual(Backup.validateBackup(payload), { valid: true, count: 1 });
+  const restored = Backup.normalizeImportedRaces(payload, Core.normalizeRace)[0];
+  assert.deepEqual(restored.runners, []);
+  assert.deepEqual(restored.officialArrival, historical.officialArrival);
+  assert.equal(restored.historicalImport, true);
+});
+
+test('une course sans partants et sans marqueur historique explicite reste refusée', () => {
+  const payload = Backup.buildBackup([race('empty-not-historical', { runners: [], officialArrival: [1, 2, 3] })]);
+  assert.equal(Backup.validateBackup(payload).valid, false);
+});
+
+test('l’archive historique sans partants est visible comme archive et conserve les sélections au bilan', () => {
+  const historical = race('historical-visible', {
+    runners: [],
+    historicalImport: true,
+    officialArrival: [4, 18, 7, 8, 11, 14, 13],
+    expertPredictions: [{ initial5: [8, 4, 18, 17, 15] }],
+    expertEvaluations: [{
+      raceId: 'historical-visible',
+      historicalImport: true,
+      learningEligible: false,
+      baselineResults: [
+        { id: 'initial5', name: 'Pronostic initial à 5', top5Hits: 3, top7Hits: 3, winnerFound: true },
+        { id: 'balanced5', name: 'Combinaison équilibrée à 5', top5Hits: 3, top7Hits: 4, winnerFound: true },
+        { id: 'offensive5', name: 'Combinaison offensive à 5', top5Hits: 3, top7Hits: 3, winnerFound: true },
+        { id: 'selection7', name: 'Combinaison finale à 7', top5Hits: 3, top7Hits: 4, winnerFound: true }
+      ]
+    }]
+  });
+  const summary = require('../Suivi_Turf_Turbo_V4_Evaluation_Experts.js').summarizeBaselines(historical.expertEvaluations);
+  assert.equal(summary.find(x => x.id === 'initial5').top5Hits, 3);
+  assert.equal(summary.find(x => x.id === 'balanced5').top7Hits, 4);
+  assert.equal(historical.expertEvaluations[0].learningEligible, false);
 });

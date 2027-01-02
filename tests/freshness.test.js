@@ -71,7 +71,7 @@ test('un import local distingue la date d’import de la collecte source inconnu
 });
 
 test('une date de collecte explicitement fournie reste conservée', () => {
-  const collectedAt = '2026-12-28T09:30:00.000Z';
+  const collectedAt = new Date().toISOString();
   const race = Core.normalizeRace({
     raceName: 'Course test', date: '2026-12-27', track: 'Vincennes',
     discipline: 'trot_attele', distanceM: 2700, collectedAt,

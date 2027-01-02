@@ -9,7 +9,10 @@ function validateBackup(data){
  if(data.raceCount!==undefined&&data.raceCount!==data.races.length) return {valid:false,reason:'Le nombre de courses annoncé ne correspond pas au contenu du fichier.'};
  const ids=new Set();
  for(const r of data.races){
-  if(!r||typeof r!=='object'||!Array.isArray(r.runners)||!r.id) return {valid:false,reason:'Une course de la sauvegarde est invalide, sans identifiant ou ne contient pas de partants.'};
+  if(!r||typeof r!=='object'||!Array.isArray(r.runners)||!r.id) return {valid:false,reason:'Une course de la sauvegarde est invalide ou sans identifiant.'};
+  // Une archive historique sans partants détaillés est admise uniquement si l'arrivée et les pronostics sont conservés.
+  const historicalOnly=r.historicalImport===true&&r.runners.length===0&&Array.isArray(r.officialArrival)&&r.officialArrival.length>0&&r.officialArrival.every(n=>Number.isInteger(n)&&n>0)&&new Set(r.officialArrival).size===r.officialArrival.length&&Array.isArray(r.expertPredictions)&&r.expertPredictions.length>0;
+  if(r.runners.length===0&&!historicalOnly)return {valid:false,reason:'Une course sans partants détaillés doit répondre aux critères d’archive historique documentée.'};
   const id=String(r.id);if(ids.has(id))return {valid:false,reason:'La sauvegarde contient plusieurs courses avec le même identifiant.'};ids.add(id);
  }
  return {valid:true,count:data.races.length};
@@ -98,6 +101,16 @@ function stableStringify(value){
  if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+stableStringify(value[key])).join(',')+'}';
  return JSON.stringify(value);
 }
+function includeActiveRace(existing,current){
+ if(!Array.isArray(existing))throw new Error('Les courses enregistrées doivent former une liste.');
+ const result=existing.slice();
+ if(current==null)return result;
+ if(!current||typeof current!=='object'||!current.id||!Array.isArray(current.runners))throw new Error('La course actuellement ouverte est invalide ; restauration bloquée pour protéger les données.');
+ const index=result.findIndex(r=>r&&String(r.id)===String(current.id));
+ if(index>=0)result[index]=JSON.parse(JSON.stringify(current));
+ else result.unshift(JSON.parse(JSON.stringify(current)));
+ return result;
+}
 function mergeRaces(existing,incoming){
  if(!Array.isArray(existing)||!Array.isArray(incoming)) throw new Error('Les données à fusionner doivent être des listes.');
  const result=existing.slice(), ids=new Map();
@@ -115,5 +128,5 @@ function mergeRaces(existing,incoming){
  });
  return {races:result,added,duplicates,conflicts,conflictItems};
 }
-root.TurfV4Backup={buildBackup,validateBackup,normalizeImportedRaces,mergeRaces,readStoredRaces,readSnapshotRaces,writeStoredRaces,parseCSVRows};
+root.TurfV4Backup={buildBackup,validateBackup,normalizeImportedRaces,includeActiveRace,mergeRaces,readStoredRaces,readSnapshotRaces,writeStoredRaces,parseCSVRows};
 })(typeof window!=='undefined'?window:globalThis);

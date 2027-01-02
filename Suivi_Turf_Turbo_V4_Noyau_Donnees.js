@@ -60,6 +60,13 @@
       status: ['runner', 'non_runner', 'unknown'].includes(input.status) ? input.status : 'unknown',
       jockey: field(input.jockey, source.jockey),
       trainer: field(input.trainer, source.trainer),
+      shoeing: field(input.shoeing ?? null, source.shoeing),
+      sexAge: field(input.sexAge ?? null, source.sexAge),
+      distanceM: numberField(input.distanceM, source.distanceM),
+      record: field(input.record ?? null, source.record),
+      earningsEur: numberField(input.earningsEur, source.earningsEur),
+      averageEarningsEur: numberField(input.averageEarningsEur, source.averageEarningsEur),
+      trainerOpinion: field(input.trainerOpinion ?? null, source.trainerOpinion),
       draw: numberField(input.draw, source.draw),
       weightKg: numberField(input.weightKg, source.weightKg),
       handicapValue: numberField(input.handicapValue, source.handicapValue),
@@ -84,7 +91,7 @@
       notes: asText(input.notes) || null
     };
     if (defaults.source && !runner.jockey.source) runner.jockey.source = defaults.source;
-    return runner;
+    return { ...input, ...runner };
   }
 
   function normalizeRace(input = {}) {
@@ -100,6 +107,9 @@
       localTime: asText(input.localTime),
       meeting: Number.isInteger(asNumber(input.meeting)) ? asNumber(input.meeting) : null,
       raceNumber: Number.isInteger(asNumber(input.raceNumber)) ? asNumber(input.raceNumber) : null,
+      raceCode: asText(input.raceCode) || null,
+      expectedRunners: Number.isInteger(asNumber(input.expectedRunners)) && asNumber(input.expectedRunners) > 0 ? asNumber(input.expectedRunners) : null,
+      prizeEur: asNumber(input.prizeEur),
       track: asText(input.track ?? input.hippodrome),
       country: asText(input.country),
       discipline,
@@ -114,7 +124,7 @@
       collectionStatus: ['complete', 'partial', 'manual', 'failed'].includes(input.collectionStatus) ? input.collectionStatus : 'manual',
       runners
     };
-    return race;
+    return { ...input, ...race };
   }
 
   function validateRace(race, options = {}) {
@@ -157,7 +167,7 @@
   }
 
   function summarizeSources(race) {
-    const fields = ['jockey','trainer','draw','weightKg','handicapValue','odds','pmuOdds','parisTurfOdds','tierceMagazineOdds','recentForm','distanceSuitability','trackSuitability','groundSuitability','disciplineSuitability'];
+    const fields = ['jockey','trainer','shoeing','sexAge','distanceM','record','earningsEur','averageEarningsEur','trainerOpinion','draw','weightKg','handicapValue','odds','pmuOdds','parisTurfOdds','tierceMagazineOdds','recentForm','distanceSuitability','trackSuitability','groundSuitability','disciplineSuitability'];
     const counts = Object.fromEntries([...STATUSES].map(s => [s, 0]));
     race.runners.forEach(r => fields.forEach(k => { const s = r[k]?.status; if (counts[s] != null) counts[s]++; }));
     const urls = unique(race.runners.flatMap(r => fields.map(k => r[k]?.sourceUrl).filter(Boolean)));

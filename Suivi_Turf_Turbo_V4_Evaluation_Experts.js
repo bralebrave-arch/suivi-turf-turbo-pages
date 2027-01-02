@@ -22,8 +22,8 @@ function evaluate(prediction, arrival){
   return {id:expert.id,name:expert.name,top5Hits:hits5.length,top7Hits:hits7.length,top5Found:hits5,top7Found:hits7,winnerFound:top7.includes(winner),arrivalCoverage:Math.round(hits7.length/Math.min(7,arrival.length)*100)};
  });
  const first5=new Set(arrival.slice(0,5)),first7=new Set(arrival.slice(0,7)),winner=arrival[0];
- const baselines=[['balanced5','Combinaison équilibrée à 5'],['offensive5','Combinaison offensive à 5'],['statisticalTop5','Classement statistique'],['selection5','Combinaison finale à 5'],['selection7','Combinaison finale à 7']].map(([key,name])=>{const picks=Array.isArray(prediction[key])?prediction[key]:[];const hits5=picks.filter(n=>first5.has(n)),hits7=picks.filter(n=>first7.has(n));return {id:key,name,picks:picks.slice(),top5Hits:hits5.length,top7Hits:hits7.length,top5Found:hits5,top7Found:hits7,winnerFound:picks.includes(winner),arrivalCoverage:picks.length?Math.round(hits7.length/Math.min(picks.length,7)*100):null};});
- return {version:'1.1',evaluatedAt:new Date().toISOString(),officialArrival:arrival.slice(),expertResults:reports,baselineResults:baselines,method:'Comparaison descriptive des sept perspectives, du classement statistique et des combinaisons finales. Aucun score n’est une probabilité.',learningEligible:reports.every(x=>Number.isFinite(x.arrivalCoverage))};
+ const baselines=[['initial5','Pronostic initial à 5'],['balanced5','Combinaison équilibrée à 5'],['offensive5','Combinaison offensive à 5'],['statisticalTop5','Classement statistique'],['selection5','Combinaison finale à 5'],['selection7','Combinaison finale à 7']].map(([key,name])=>{const picks=Array.isArray(prediction[key])?prediction[key]:[];const hits5=picks.filter(n=>first5.has(n)),hits7=picks.filter(n=>first7.has(n));return {id:key,name,picks:picks.slice(),top5Hits:hits5.length,top7Hits:hits7.length,top5Found:hits5,top7Found:hits7,winnerFound:picks.includes(winner),arrivalCoverage:picks.length?Math.round(hits7.length/Math.min(picks.length,7)*100):null};});
+ return {version:'1.1',evaluatedAt:new Date().toISOString(),officialArrival:arrival.slice(),expertResults:reports,baselineResults:baselines,method:'Comparaison descriptive des sept perspectives, du classement statistique et des combinaisons finales. Aucun score n’est une probabilité.',learningEligible:reports.length===7&&['conseil','contradicteur','architecte','optimiste','exterieur','executant','president'].every(id=>reports.some(x=>x.id===id&&Number.isFinite(x.arrivalCoverage)))};
 }
 function generateCombinations(result){
  if(!result||!Array.isArray(result.consensus)||!Array.isArray(result.reports))throw new Error('Classements des sept perspectives requis pour construire les deux combinaisons.');
@@ -46,6 +46,7 @@ function summarize(evaluations){
  const rows=Array.isArray(evaluations)?evaluations:[];
  const roles=new Map();
  rows.forEach((e,index)=>{
+  if(e?.learningEligible===false)return;
   const raceKey=String(e.raceId||e.raceKey||((e.raceName||'course-inconnue')+'|'+(e.raceDate||e.predictionId||('evaluation-'+index))));
   (e.expertResults||[]).forEach(r=>{
    if(!r||!r.id)return;
@@ -61,7 +62,7 @@ function summarize(evaluations){
   x.races=distinct.length;
   distinct.forEach(r=>{x.top5Hits+=r.top5Hits||0;x.top7Hits+=r.top7Hits||0;x.winnersFound+=r.winnerFound?1:0;x.coverageTotal+=r.arrivalCoverage||0;});
   const averageArrivalCoverage=Math.round(x.coverageTotal/x.races*10)/10;
-  return {id:x.id,name:x.name,races:x.races,top5Hits:x.top5Hits,top7Hits:x.top7Hits,winnersFound:x.winnersFound,averageArrivalCoverage,weightAdjustment:x.races<5?1:Math.max(.85,Math.min(1.15,1+(averageArrivalCoverage-50)/500))};
+  return {id:x.id,name:x.name,races:x.races,top5Hits:x.top5Hits,top7Hits:x.top7Hits,winnersFound:x.winnersFound,averageArrivalCoverage,weightAdjustment:x.races<5?1:Math.round(Math.max(.85,Math.min(1.15,.85+(averageArrivalCoverage/100)*.30))*1000)/1000};
  });
 }
 
@@ -75,11 +76,11 @@ function summarizeBaselines(rows){
  });
  const totals=new Map();
  [...latest.values()].forEach(({e})=>(Array.isArray(e.baselineResults)?e.baselineResults:[]).forEach(r=>{
-  if(!r||!['balanced5','offensive5','statisticalTop5','selection5','selection7'].includes(r.id))return;
+  if(!r||!['initial5','balanced5','offensive5','statisticalTop5','selection5','selection7'].includes(r.id))return;
   const x=totals.get(r.id)||{id:r.id,name:r.name||r.id,races:0,top5Hits:0,top7Hits:0,winnersFound:0};
   x.races++;x.top5Hits+=Number(r.top5Hits)||0;x.top7Hits+=Number(r.top7Hits)||0;x.winnersFound+=r.winnerFound?1:0;totals.set(r.id,x);
  }));
- return [...totals.values()].map(x=>({...x,top5Rate:x.races?Math.round(x.top5Hits/(5*x.races)*1000)/10:0,top7Rate:x.races?Math.round(x.top7Hits/(7*x.races)*1000)/10:0}));
+ return [...totals.values()].map(x=>({...x,averageTop5Hits:x.races?Math.round(x.top5Hits/x.races*100)/100:0,averageTop7Hits:x.races?Math.round(x.top7Hits/x.races*100)/100:0,top5Rate:x.races?Math.round(x.top5Hits/(5*x.races)*1000)/10:0,top7Rate:x.races?Math.round(x.top7Hits/(7*x.races)*1000)/10:0}));
 }
 return {version:'1.2',evaluate,generateCombinations,summarize,summarizeBaselines};
 });
