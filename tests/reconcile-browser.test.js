@@ -37,3 +37,6 @@ test('l’import LeTROT conserve un statut déjà confirmé si le statut entrant
  const finalStatus=r.race.runners[0].status==='unknown'&&previous.status!=='unknown'?previous.status:r.race.runners[0].status;
  assert.equal(finalStatus,'runner');
 });
+
+test('module navigateur applique un statut confirmé importé si le statut existant est inconnu',()=>{const primary={...base,runners:[{number:1,name:'IGLIANO DES IRIS',status:'unknown'}]};const incoming={...base,runners:[{number:1,name:'IGLIANO DES IRIS',status:'runner'}]};const r=api.reconcile(primary,incoming);assert.equal(r.race.runners[0].status,'runner');assert.ok(r.enriched.some(x=>x.field==='status'));});
+test('module navigateur préserve un statut confirmé et signale une contradiction',()=>{const primary={...base,runners:[{number:1,name:'IGLIANO DES IRIS',status:'runner'}]};const incoming={...base,runners:[{number:1,name:'IGLIANO DES IRIS',status:'non_runner'}]};const r=api.reconcile(primary,incoming);assert.equal(r.race.runners[0].status,'runner');assert.equal(r.conflicts[0].type,'status_conflict');});
