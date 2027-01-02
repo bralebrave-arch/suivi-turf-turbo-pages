@@ -56,3 +56,6 @@ test('la normalisation V4 conserve les métadonnées étendues de la course et d
  assert.deepEqual(normalized.runners[0].historicalPerformances,[{date:'2026-11-01',placing:2,discipline:'',distanceM:null,track:'',ground:'',surface:'',fieldSize:null,status:'',sourceStatus:'',source:'',sourceUrl:null}]);
  assert.equal(normalized.runners[0].jockey.value,null);
 });
+
+test('applique un statut confirmé importé si le statut existant est inconnu',()=>{ const primary={...base,runners:[{number:1,name:'IGLIANO DES IRIS',status:'unknown'}]}; const secondary={...base,source:'LeTROT',runners:[{number:1,name:'IGLIANO DES IRIS',status:'runner'}]}; const result=reconcileRace(primary,secondary); assert.equal(result.race.runners[0].status,'runner'); assert.ok(result.enriched.some(x=>x.field==='status')); });
+test('préserve un statut déjà confirmé et signale une contradiction',()=>{ const primary={...base,runners:[{number:1,name:'IGLIANO DES IRIS',status:'runner'}]}; const secondary={...base,source:'LeTROT',runners:[{number:1,name:'IGLIANO DES IRIS',status:'non_runner'}]}; const result=reconcileRace(primary,secondary); assert.equal(result.race.runners[0].status,'runner'); assert.equal(result.conflicts[0].type,'status_conflict'); });
