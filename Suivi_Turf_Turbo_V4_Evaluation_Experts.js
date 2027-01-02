@@ -23,7 +23,7 @@ function evaluate(prediction, arrival){
  });
  const first5=new Set(arrival.slice(0,5)),first7=new Set(arrival.slice(0,7)),winner=arrival[0];
  const baselines=[['initial5','Pronostic initial à 5'],['balanced5','Combinaison équilibrée à 5'],['offensive5','Combinaison offensive à 5'],['statisticalTop5','Classement statistique'],['selection5','Combinaison finale à 5'],['selection7','Combinaison finale à 7']].map(([key,name])=>{const picks=Array.isArray(prediction[key])?prediction[key]:[];const hits5=picks.filter(n=>first5.has(n)),hits7=picks.filter(n=>first7.has(n));return {id:key,name,picks:picks.slice(),top5Hits:hits5.length,top7Hits:hits7.length,top5Found:hits5,top7Found:hits7,winnerFound:picks.includes(winner),arrivalCoverage:picks.length?Math.round(hits7.length/Math.min(picks.length,7)*100):null};});
- return {version:'1.1',evaluatedAt:new Date().toISOString(),officialArrival:arrival.slice(),expertResults:reports,baselineResults:baselines,method:'Comparaison descriptive des sept perspectives, du classement statistique et des combinaisons finales. Aucun score n’est une probabilité.',learningEligible:reports.length===7&&new Set(reports.map(x=>x.id)).size===7&&reports.every(x=>Number.isFinite(x.arrivalCoverage))};
+ return {version:'1.1',evaluatedAt:new Date().toISOString(),officialArrival:arrival.slice(),expertResults:reports,baselineResults:baselines,method:'Comparaison descriptive des sept perspectives, du classement statistique et des combinaisons finales. Aucun score n’est une probabilité.',learningEligible:reports.length===7&&['conseil','contradicteur','architecte','optimiste','exterieur','executant','president'].every(id=>reports.some(x=>x.id===id&&Number.isFinite(x.arrivalCoverage)))};
 }
 function generateCombinations(result){
  if(!result||!Array.isArray(result.consensus)||!Array.isArray(result.reports))throw new Error('Classements des sept perspectives requis pour construire les deux combinaisons.');
@@ -46,6 +46,7 @@ function summarize(evaluations){
  const rows=Array.isArray(evaluations)?evaluations:[];
  const roles=new Map();
  rows.forEach((e,index)=>{
+  if(e?.learningEligible===false)return;
   const raceKey=String(e.raceId||e.raceKey||((e.raceName||'course-inconnue')+'|'+(e.raceDate||e.predictionId||('evaluation-'+index))));
   (e.expertResults||[]).forEach(r=>{
    if(!r||!r.id)return;
