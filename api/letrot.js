@@ -37,7 +37,7 @@ function parsePage(html, url) {
   const titleMatch = title.match(/C(\d+)\s*([\s\S]*)/i);
   const raceName = (titleMatch?.[2] || title).trim();
   const infoText = cleanText((clean.match(/<race-information\b[^>]*>([\s\S]*?)<\/race-information>/i) || [])[1] || "");
-  const disciplineMatch = infoText.match(/\b(attelé|attele|monté|monte)\b/i);
+  const disciplineMatch = infoText.match(/(?:^|[^a-zà-ÿ])(attelé|attele|monté|monte)(?=$|[^a-zà-ÿ])/i);
   const discipline = disciplineMatch ? (/mont/i.test(disciplineMatch[1]) ? "trot_monte" : "trot_attele") : null;
   const countMatch = infoText.match(/(\d+)\s*partants/i);
   const distanceMatch = infoText.match(/(\d{3,4})\s*m\b/i);
