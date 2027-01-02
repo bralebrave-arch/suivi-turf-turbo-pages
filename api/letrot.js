@@ -95,6 +95,9 @@ function parsePage(html, url) {
   }
   if (!runners.length) throw new Error("La fiche LeTROT ne contient aucune ligne de partant exploitable.");
   const expected = Number(countMatch?.[1]) || null;
+  const seenNumbers = new Set();
+  const duplicateRunnerNumbers = [...new Set(runners.map(r => r.number).filter(n => { if (seenNumbers.has(n)) return true; seenNumbers.add(n); return false; }))];
+  const uniqueRunnerCount = seenNumbers.size;
   const raceCode = meetingMatch ? "R" + meetingMatch[1] + "C" + (titleMatch?.[1] || "") : "";
   return {
     race: {
@@ -103,14 +106,15 @@ function parsePage(html, url) {
       discipline, distanceM: numeric(distanceMatch?.[1]),
       prizeEur: numeric(prizeMatch?.[1]?.replace(/\s/g,"")), expectedRunners: expected,
       source:"LeTROT", sourceUrl:url.toString(), collectedAt,
-      collectionStatus: expected == null ? "unknown" : expected !== runners.length ? "partial" : "complete",
-      runners
+      collectionStatus: expected == null ? "unknown" : expected !== runners.length || duplicateRunnerNumbers.length ? "partial" : "complete",
+      runners, uniqueRunnerCount, duplicateRunnerNumbers
     },
     importedCount:runners.length,
     warnings:[
       "Source officielle LeTROT : les statuts restent à confirmer avec les informations de non-partants les plus récentes.",
       "Les cotes ne sont pas fournies par ce tableau et ne sont pas inventées.",
-      ...(expected && expected !== runners.length ? ["Le nombre de lignes extraites ("+runners.length+") diffère du nombre annoncé ("+expected+"). Import partiel."] : [])
+      ...(expected && expected !== runners.length ? ["Le nombre de lignes extraites ("+runners.length+") diffère du nombre annoncé ("+expected+"). Import partiel."] : []),
+      ...(duplicateRunnerNumbers.length ? ["Numéros de partants répétés détectés ("+duplicateRunnerNumbers.join(", ")+"). Import partiel : vérification manuelle requise."] : [])
     ],
     source:"LeTROT"
   };
