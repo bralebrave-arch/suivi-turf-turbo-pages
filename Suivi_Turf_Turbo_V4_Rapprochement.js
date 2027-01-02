@@ -14,6 +14,9 @@
   for(const incoming of secondary.runners){
    const target=index.get(String(incoming.number)+'|'+norm(incoming.name));
    if(!target){conflicts.push({type:'runner_unmatched',number:incoming.number,name:incoming.name});continue;}
+   const previousStatus=target.status||'unknown',incomingStatus=incoming.status||'unknown';
+   if(previousStatus==='unknown'&&incomingStatus!=='unknown'){target.status=incomingStatus;enriched.push({number:target.number,field:'status'});}
+   else if(incomingStatus!=='unknown'&&previousStatus!=='unknown'&&previousStatus!==incomingStatus)conflicts.push({type:'status_conflict',number:target.number,name:target.name,primary:previousStatus,secondary:incomingStatus});
    for(const field of runnerFields){
     const next=incoming[field],nv=val(next),old=target[field],ov=val(old);
     if(empty(next))continue;
