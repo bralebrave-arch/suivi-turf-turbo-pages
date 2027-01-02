@@ -176,3 +176,13 @@ test('une comparaison sans les sept perspectives ne devient pas éligible à l�
  assert.equal(result.expertResults.length,0);
  assert.equal(result.baselineResults.length,6);
 });
+
+test('une évaluation explicitement non éligible ne modifie pas le bilan des experts',()=>{
+ const result=Evaluation.summarize([
+  {...row('race-ok','2026-12-20T12:00:00Z',60,false),learningEligible:true},
+  {...row('race-incomplete','2026-12-21T12:00:00Z',100,true),learningEligible:false}
+ ]);
+ assert.equal(result[0].races,1);
+ assert.equal(result[0].averageArrivalCoverage,60);
+ assert.equal(result[0].winnersFound,0);
+});
