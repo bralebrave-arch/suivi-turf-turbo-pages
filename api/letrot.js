@@ -101,7 +101,7 @@ function parsePage(html, url) {
       discipline: "trot_attele", distanceM: numeric(distanceMatch?.[1]),
       prizeEur: numeric(prizeMatch?.[1]?.replace(/\s/g,"")), expectedRunners: expected,
       source:"LeTROT", sourceUrl:url.toString(), collectedAt,
-      collectionStatus: expected && expected !== runners.length ? "partial" : "complete",
+      collectionStatus: expected == null ? "unknown" : expected !== runners.length ? "partial" : "complete",
       runners
     },
     importedCount:runners.length,
