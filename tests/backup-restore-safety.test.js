@@ -474,3 +474,27 @@ test('une course sans partants et sans marqueur historique explicite reste refus
   const payload = Backup.buildBackup([race('empty-not-historical', { runners: [], officialArrival: [1, 2, 3] })]);
   assert.equal(Backup.validateBackup(payload).valid, false);
 });
+
+test('l’archive historique sans partants est visible comme archive et conserve les sélections au bilan', () => {
+  const historical = race('historical-visible', {
+    runners: [],
+    historicalImport: true,
+    officialArrival: [4, 18, 7, 8, 11, 14, 13],
+    expertPredictions: [{ initial5: [8, 4, 18, 17, 15] }],
+    expertEvaluations: [{
+      raceId: 'historical-visible',
+      historicalImport: true,
+      learningEligible: false,
+      baselineResults: [
+        { id: 'initial5', name: 'Pronostic initial à 5', top5Hits: 3, top7Hits: 3, winnerFound: true },
+        { id: 'balanced5', name: 'Combinaison équilibrée à 5', top5Hits: 3, top7Hits: 4, winnerFound: true },
+        { id: 'offensive5', name: 'Combinaison offensive à 5', top5Hits: 3, top7Hits: 3, winnerFound: true },
+        { id: 'selection7', name: 'Combinaison finale à 7', top5Hits: 3, top7Hits: 4, winnerFound: true }
+      ]
+    }]
+  });
+  const summary = require('../Suivi_Turf_Turbo_V4_Evaluation_Experts.js').summarizeBaselines(historical.expertEvaluations);
+  assert.equal(summary.find(x => x.id === 'initial5').top5Hits, 3);
+  assert.equal(summary.find(x => x.id === 'balanced5').top7Hits, 4);
+  assert.equal(historical.expertEvaluations[0].learningEligible, false);
+});
