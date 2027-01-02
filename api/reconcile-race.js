@@ -20,6 +20,9 @@ function reconcileRace(primary,secondary){
  for(const other of secondary.runners){
   const key=String(other.number)+'|'+text(other.name),target=byKey.get(key);
   if(!target){conflicts.push({type:'runner_unmatched',number:other.number,name:other.name,source:secondary.source||null});continue;}
+  const previousStatus=target.status||'unknown',incomingStatus=other.status||'unknown';
+  if(previousStatus==='unknown'&&incomingStatus!=='unknown'){target.status=incomingStatus;enriched.push({number:target.number,field:'status',source:secondary.source||null});}
+  else if(incomingStatus!=='unknown'&&previousStatus!=='unknown'&&previousStatus!==incomingStatus)conflicts.push({type:'status_conflict',number:target.number,name:target.name,primary:previousStatus,secondary:incomingStatus,secondarySource:secondary.source||null});
   for(const field of runnerFields){
    const incoming=other[field],existing=target[field],iv=valueOf(incoming),ev=valueOf(existing);
    if(empty(incoming))continue;
