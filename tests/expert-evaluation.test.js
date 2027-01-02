@@ -168,3 +168,11 @@ test('le bilan historique du Prix Ténor de Baune distingue les sélections sans
   assert.equal(byId.selection7.top5Hits, 3);
   assert.equal(byId.selection7.top7Hits, 4);
 });
+
+test('une comparaison sans les sept perspectives ne devient pas éligible à l’apprentissage expert',()=>{
+ const prediction={runnerNumbers:[1,2,3,4,5,6,7],reports:[],initial5:[1,2,3,4,5],balanced5:[1,2,3,4,5],offensive5:[1,2,3,4,5],selection7:[1,2,3,4,5,6,7]};
+ const result=Evaluation.evaluate(prediction,[1,2,3,4,5,6,7]);
+ assert.equal(result.learningEligible,false);
+ assert.equal(result.expertResults.length,0);
+ assert.equal(result.baselineResults.length,6);
+});
